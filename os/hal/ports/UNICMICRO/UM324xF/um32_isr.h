@@ -39,7 +39,66 @@
  * @brief   EXTI0..EXTI4, EXTI9_5 and EXTI15_10 interrupt priority level.
  */
 #if !defined(UM32_IRQ_EXTI_PRIORITY) || defined(__DOXYGEN__)
-#define UM32_IRQ_EXTI_PRIORITY              6
+#define UM32_IRQ_EXTI_PRIORITY                  6
+#endif
+
+/**
+ * @brief   TIM1..TIM14 interrupt priority levels.
+ */
+#if !defined(UM32_IRQ_TIM1_BRK_TIM9_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM1_BRK_TIM9_PRIORITY         7
+#endif
+
+#if !defined(UM32_IRQ_TIM1_UP_TIM10_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM1_UP_TIM10_PRIORITY         7
+#endif
+
+#if !defined(UM32_IRQ_TIM1_TRG_COM_TIM11_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM1_TRG_COM_TIM11_PRIORITY    7
+#endif
+
+#if !defined(UM32_IRQ_TIM1_CC_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM1_CC_PRIORITY               7
+#endif
+
+#if !defined(UM32_IRQ_TIM2_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM2_PRIORITY                  7
+#endif
+
+#if !defined(UM32_IRQ_TIM3_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM3_PRIORITY                  7
+#endif
+
+#if !defined(UM32_IRQ_TIM4_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM4_PRIORITY                  7
+#endif
+
+#if !defined(UM32_IRQ_TIM5_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM5_PRIORITY                  7
+#endif
+
+#if !defined(UM32_IRQ_TIM6_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM6_PRIORITY                  7
+#endif
+
+#if !defined(UM32_IRQ_TIM7_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM7_PRIORITY                  7
+#endif
+
+#if !defined(UM32_IRQ_TIM8_BRK_TIM12_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM8_BRK_TIM12_PRIORITY        7
+#endif
+
+#if !defined(UM32_IRQ_TIM8_UP_TIM13_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM8_UP_TIM13_PRIORITY        7
+#endif
+
+#if !defined(UM32_IRQ_TIM8_TRG_COM_TIM14_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM8_TRG_COM_TIM14_PRIORITY    7
+#endif
+
+#if !defined(UM32_IRQ_TIM8_CC_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_IRQ_TIM8_CC_PRIORITY               7
 #endif
 /** @} */
 

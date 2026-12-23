@@ -65,9 +65,11 @@
 #define UM32_DMA_CONTROLLERS                2U
 #define UM32_DMA_CHANNELS                   8U
 
-/* TIM attributes.*/
+/* TIM attributes (all 14 timers have 32-bit CNT/ARR/CCR on UM324xF).*/
+#define UM32_TIM_MAX_CHANNELS               4
+
 #define UM32_HAS_TIM1                       TRUE
-#define UM32_TIM1_IS_32BITS                 FALSE
+#define UM32_TIM1_IS_32BITS                 TRUE
 #define UM32_TIM1_CHANNELS                  4
 
 #define UM32_HAS_TIM2                       TRUE
@@ -75,11 +77,11 @@
 #define UM32_TIM2_CHANNELS                  4
 
 #define UM32_HAS_TIM3                       TRUE
-#define UM32_TIM3_IS_32BITS                 FALSE
+#define UM32_TIM3_IS_32BITS                 TRUE
 #define UM32_TIM3_CHANNELS                  4
 
 #define UM32_HAS_TIM4                       TRUE
-#define UM32_TIM4_IS_32BITS                 FALSE
+#define UM32_TIM4_IS_32BITS                 TRUE
 #define UM32_TIM4_CHANNELS                  4
 
 #define UM32_HAS_TIM5                       TRUE
@@ -87,40 +89,40 @@
 #define UM32_TIM5_CHANNELS                  4
 
 #define UM32_HAS_TIM6                       TRUE
-#define UM32_TIM6_IS_32BITS                 FALSE
+#define UM32_TIM6_IS_32BITS                 TRUE
 #define UM32_TIM6_CHANNELS                  0
 
 #define UM32_HAS_TIM7                       TRUE
-#define UM32_TIM7_IS_32BITS                 FALSE
+#define UM32_TIM7_IS_32BITS                 TRUE
 #define UM32_TIM7_CHANNELS                  0
 
 #define UM32_HAS_TIM8                       TRUE
-#define UM32_TIM8_IS_32BITS                 FALSE
+#define UM32_TIM8_IS_32BITS                 TRUE
 #define UM32_TIM8_CHANNELS                  4
 
 #define UM32_HAS_TIM9                       TRUE
-#define UM32_TIM9_IS_32BITS                 FALSE
-#define UM32_TIM9_CHANNELS                  2
+#define UM32_TIM9_IS_32BITS                 TRUE
+#define UM32_TIM9_CHANNELS                  4
 
 #define UM32_HAS_TIM10                      TRUE
-#define UM32_TIM10_IS_32BITS                FALSE
-#define UM32_TIM10_CHANNELS                 1
+#define UM32_TIM10_IS_32BITS                TRUE
+#define UM32_TIM10_CHANNELS                 4
 
 #define UM32_HAS_TIM11                      TRUE
-#define UM32_TIM11_IS_32BITS                FALSE
-#define UM32_TIM11_CHANNELS                 1
+#define UM32_TIM11_IS_32BITS                TRUE
+#define UM32_TIM11_CHANNELS                 4
 
 #define UM32_HAS_TIM12                      TRUE
-#define UM32_TIM12_IS_32BITS                FALSE
-#define UM32_TIM12_CHANNELS                 2
+#define UM32_TIM12_IS_32BITS                TRUE
+#define UM32_TIM12_CHANNELS                 4
 
 #define UM32_HAS_TIM13                      TRUE
-#define UM32_TIM13_IS_32BITS                FALSE
-#define UM32_TIM13_CHANNELS                 2
+#define UM32_TIM13_IS_32BITS                TRUE
+#define UM32_TIM13_CHANNELS                 4
 
 #define UM32_HAS_TIM14                      TRUE
-#define UM32_TIM14_IS_32BITS                FALSE
-#define UM32_TIM14_CHANNELS                 1
+#define UM32_TIM14_IS_32BITS                TRUE
+#define UM32_TIM14_CHANNELS                 4
 
 /* UART / USART attributes.*/
 #define UM32_HAS_UART1                      TRUE

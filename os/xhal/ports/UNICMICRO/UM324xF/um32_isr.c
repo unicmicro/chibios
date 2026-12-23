@@ -16,7 +16,7 @@
 
 /**
  * @file    UM324xF/um32_isr.c
- * @brief   UM324xF ISR handler code.
+ * @brief   UM324xF XHAL ISR handler code.
  *
  * @addtogroup HAL
  * @{
@@ -25,20 +25,78 @@
 #include "hal.h"
 
 /*===========================================================================*/
-/* Driver local definitions.                                                 */
+/* Derived constants and error checks.                                       */
 /*===========================================================================*/
 
-/*===========================================================================*/
-/* Driver exported variables.                                                */
-/*===========================================================================*/
+#if (defined(UM32_TIM1_IS_USED) || defined(UM32_TIM9_IS_USED)) &&           \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM1_BRK_TIM9_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM1_BRK_TIM9"
+#endif
 
-/*===========================================================================*/
-/* Driver local variables.                                                   */
-/*===========================================================================*/
+#if (defined(UM32_TIM1_IS_USED) || defined(UM32_TIM10_IS_USED)) &&          \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM1_UP_TIM10_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM1_UP_TIM10"
+#endif
 
-/*===========================================================================*/
-/* Driver local functions.                                                   */
-/*===========================================================================*/
+#if (defined(UM32_TIM1_IS_USED) || defined(UM32_TIM11_IS_USED)) &&          \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM1_TRG_COM_TIM11_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM1_TRG_COM_TIM11"
+#endif
+
+#if defined(UM32_TIM1_IS_USED) &&                                           \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM1_CC_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM1_CC"
+#endif
+
+#if defined(UM32_TIM2_IS_USED) && !UM32_ST_USE_TIM2 &&                      \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM2_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM2"
+#endif
+
+#if defined(UM32_TIM3_IS_USED) && !UM32_ST_USE_TIM3 &&                      \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM3_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM3"
+#endif
+
+#if defined(UM32_TIM4_IS_USED) && !UM32_ST_USE_TIM4 &&                      \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM4_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM4"
+#endif
+
+#if defined(UM32_TIM5_IS_USED) && !UM32_ST_USE_TIM5 &&                      \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM5_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM5"
+#endif
+
+#if defined(UM32_TIM6_IS_USED) &&                                           \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM6_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM6"
+#endif
+
+#if defined(UM32_TIM7_IS_USED) &&                                           \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM7_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM7"
+#endif
+
+#if (defined(UM32_TIM8_IS_USED) || defined(UM32_TIM12_IS_USED)) &&          \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM8_BRK_TIM12_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM8_BRK_TIM12"
+#endif
+
+#if (defined(UM32_TIM8_IS_USED) || defined(UM32_TIM13_IS_USED)) &&          \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM8_UP_TIM13_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM8_UP_TIM13"
+#endif
+
+#if (defined(UM32_TIM8_IS_USED) || defined(UM32_TIM14_IS_USED)) &&          \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM8_TRG_COM_TIM14_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM8_TRG_COM_TIM14"
+#endif
+
+#if defined(UM32_TIM8_IS_USED) &&                                           \
+    !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_IRQ_TIM8_CC_PRIORITY)
+#error "Invalid IRQ priority assigned to TIM8_CC"
+#endif
 
 /*===========================================================================*/
 /* Driver interrupt handlers.                                                */
@@ -144,7 +202,134 @@ CH_IRQ_HANDLER(UM32_EXTI15_10_HANDLER) {
 }
 #endif /* HAL_USE_PAL && (PAL_USE_WAIT || PAL_USE_CALLBACKS) */
 
-#if UM32_ST_USE_TIM2 || defined(__DOXYGEN__)
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM9_IS_USED) ||             \
+    defined(__DOXYGEN__)
+/**
+ * @brief   TIM1-BRK and TIM9 shared interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM1_BRK_TIM9_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM9
+  gpt_lld_serve_interrupt(&GPTD9);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM9
+  icu_lld_serve_interrupt(&ICUD9);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM9
+  pwm_lld_serve_interrupt(&PWMD9);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM10_IS_USED) ||            \
+    defined(__DOXYGEN__)
+/**
+ * @brief   TIM1-UP and TIM10 shared interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM1_UP_TIM10_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM1
+  gpt_lld_serve_interrupt(&GPTD1);
+#endif
+#if UM32_GPT_USE_TIM10
+  gpt_lld_serve_interrupt(&GPTD10);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM1
+  icu_lld_serve_interrupt(&ICUD1);
+#endif
+#if UM32_ICU_USE_TIM10
+  icu_lld_serve_interrupt(&ICUD10);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM1
+  pwm_lld_serve_interrupt(&PWMD1);
+#endif
+#if UM32_PWM_USE_TIM10
+  pwm_lld_serve_interrupt(&PWMD10);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM11_IS_USED) ||            \
+    defined(__DOXYGEN__)
+/**
+ * @brief   TIM1-TRG-COM and TIM11 shared interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM1_TRG_COM_TIM11_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM11
+  gpt_lld_serve_interrupt(&GPTD11);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM11
+  icu_lld_serve_interrupt(&ICUD11);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM11
+  pwm_lld_serve_interrupt(&PWMD11);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM1_IS_USED) || defined(__DOXYGEN__)
+/**
+ * @brief   TIM1-CC interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM1_CC_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM1
+  icu_lld_serve_interrupt(&ICUD1);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM1
+  pwm_lld_serve_interrupt(&PWMD1);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM2_IS_USED) || defined(__DOXYGEN__)
 /**
  * @brief   TIM2 interrupt handler.
  *
@@ -154,13 +339,30 @@ CH_IRQ_HANDLER(UM32_TIM2_HANDLER) {
 
   CH_IRQ_PROLOGUE();
 
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM2
+  gpt_lld_serve_interrupt(&GPTD2);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM2
+  icu_lld_serve_interrupt(&ICUD2);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM2
+  pwm_lld_serve_interrupt(&PWMD2);
+#endif
+#endif
+#if UM32_ST_USE_TIM2
   st_lld_serve_interrupt();
+#endif
 
   CH_IRQ_EPILOGUE();
 }
 #endif
 
-#if UM32_ST_USE_TIM3 || defined(__DOXYGEN__)
+#if defined(UM32_TIM3_IS_USED) || defined(__DOXYGEN__)
 /**
  * @brief   TIM3 interrupt handler.
  *
@@ -170,13 +372,30 @@ CH_IRQ_HANDLER(UM32_TIM3_HANDLER) {
 
   CH_IRQ_PROLOGUE();
 
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM3
+  gpt_lld_serve_interrupt(&GPTD3);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM3
+  icu_lld_serve_interrupt(&ICUD3);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM3
+  pwm_lld_serve_interrupt(&PWMD3);
+#endif
+#endif
+#if UM32_ST_USE_TIM3
   st_lld_serve_interrupt();
+#endif
 
   CH_IRQ_EPILOGUE();
 }
 #endif
 
-#if UM32_ST_USE_TIM4 || defined(__DOXYGEN__)
+#if defined(UM32_TIM4_IS_USED) || defined(__DOXYGEN__)
 /**
  * @brief   TIM4 interrupt handler.
  *
@@ -186,13 +405,30 @@ CH_IRQ_HANDLER(UM32_TIM4_HANDLER) {
 
   CH_IRQ_PROLOGUE();
 
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM4
+  gpt_lld_serve_interrupt(&GPTD4);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM4
+  icu_lld_serve_interrupt(&ICUD4);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM4
+  pwm_lld_serve_interrupt(&PWMD4);
+#endif
+#endif
+#if UM32_ST_USE_TIM4
   st_lld_serve_interrupt();
+#endif
 
   CH_IRQ_EPILOGUE();
 }
 #endif
 
-#if UM32_ST_USE_TIM5 || defined(__DOXYGEN__)
+#if defined(UM32_TIM5_IS_USED) || defined(__DOXYGEN__)
 /**
  * @brief   TIM5 interrupt handler.
  *
@@ -202,7 +438,191 @@ CH_IRQ_HANDLER(UM32_TIM5_HANDLER) {
 
   CH_IRQ_PROLOGUE();
 
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM5
+  gpt_lld_serve_interrupt(&GPTD5);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM5
+  icu_lld_serve_interrupt(&ICUD5);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM5
+  pwm_lld_serve_interrupt(&PWMD5);
+#endif
+#endif
+#if UM32_ST_USE_TIM5
   st_lld_serve_interrupt();
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM6_IS_USED) || defined(__DOXYGEN__)
+/**
+ * @brief   TIM6 interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM6_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM6
+  gpt_lld_serve_interrupt(&GPTD6);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM7_IS_USED) || defined(__DOXYGEN__)
+/**
+ * @brief   TIM7 interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM7_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM7
+  gpt_lld_serve_interrupt(&GPTD7);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM12_IS_USED) ||            \
+    defined(__DOXYGEN__)
+/**
+ * @brief   TIM8-BRK and TIM12 shared interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM8_BRK_TIM12_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM12
+  gpt_lld_serve_interrupt(&GPTD12);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM12
+  icu_lld_serve_interrupt(&ICUD12);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM12
+  pwm_lld_serve_interrupt(&PWMD12);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM13_IS_USED) ||            \
+    defined(__DOXYGEN__)
+/**
+ * @brief   TIM8-UP and TIM13 shared interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM8_UP_TIM13_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM8
+  gpt_lld_serve_interrupt(&GPTD8);
+#endif
+#if UM32_GPT_USE_TIM13
+  gpt_lld_serve_interrupt(&GPTD13);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM8
+  icu_lld_serve_interrupt(&ICUD8);
+#endif
+#if UM32_ICU_USE_TIM13
+  icu_lld_serve_interrupt(&ICUD13);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM8
+  pwm_lld_serve_interrupt(&PWMD8);
+#endif
+#if UM32_PWM_USE_TIM13
+  pwm_lld_serve_interrupt(&PWMD13);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM14_IS_USED) ||            \
+    defined(__DOXYGEN__)
+/**
+ * @brief   TIM8-TRG-COM and TIM14 shared interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM8_TRG_COM_TIM14_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_GPT
+#if UM32_GPT_USE_TIM14
+  gpt_lld_serve_interrupt(&GPTD14);
+#endif
+#endif
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM14
+  icu_lld_serve_interrupt(&ICUD14);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM14
+  pwm_lld_serve_interrupt(&PWMD14);
+#endif
+#endif
+
+  CH_IRQ_EPILOGUE();
+}
+#endif
+
+#if defined(UM32_TIM8_IS_USED) || defined(__DOXYGEN__)
+/**
+ * @brief   TIM8-CC interrupt handler.
+ *
+ * @isr
+ */
+CH_IRQ_HANDLER(UM32_TIM8_CC_HANDLER) {
+
+  CH_IRQ_PROLOGUE();
+
+#if HAL_USE_ICU
+#if UM32_ICU_USE_TIM8
+  icu_lld_serve_interrupt(&ICUD8);
+#endif
+#endif
+#if HAL_USE_PWM
+#if UM32_PWM_USE_TIM8
+  pwm_lld_serve_interrupt(&PWMD8);
+#endif
+#endif
 
   CH_IRQ_EPILOGUE();
 }
@@ -219,17 +639,69 @@ CH_IRQ_HANDLER(UM32_TIM5_HANDLER) {
  */
 void irqInit(void) {
 
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM9_IS_USED)
+  nvicEnableVector(UM32_TIM1_BRK_TIM9_NUMBER,
+                   UM32_IRQ_TIM1_BRK_TIM9_PRIORITY);
+#endif
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM10_IS_USED)
+  nvicEnableVector(UM32_TIM1_UP_TIM10_NUMBER,
+                   UM32_IRQ_TIM1_UP_TIM10_PRIORITY);
+#endif
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM11_IS_USED)
+  nvicEnableVector(UM32_TIM1_TRG_COM_TIM11_NUMBER,
+                   UM32_IRQ_TIM1_TRG_COM_TIM11_PRIORITY);
+#endif
+#if defined(UM32_TIM1_IS_USED)
+  nvicEnableVector(UM32_TIM1_CC_NUMBER, UM32_IRQ_TIM1_CC_PRIORITY);
+#endif
+#if defined(UM32_TIM2_IS_USED)
 #if UM32_ST_USE_TIM2
   nvicEnableVector(UM32_TIM2_NUMBER, UM32_ST_IRQ_PRIORITY);
+#else
+  nvicEnableVector(UM32_TIM2_NUMBER, UM32_IRQ_TIM2_PRIORITY);
 #endif
+#endif
+#if defined(UM32_TIM3_IS_USED)
 #if UM32_ST_USE_TIM3
   nvicEnableVector(UM32_TIM3_NUMBER, UM32_ST_IRQ_PRIORITY);
+#else
+  nvicEnableVector(UM32_TIM3_NUMBER, UM32_IRQ_TIM3_PRIORITY);
 #endif
+#endif
+#if defined(UM32_TIM4_IS_USED)
 #if UM32_ST_USE_TIM4
   nvicEnableVector(UM32_TIM4_NUMBER, UM32_ST_IRQ_PRIORITY);
+#else
+  nvicEnableVector(UM32_TIM4_NUMBER, UM32_IRQ_TIM4_PRIORITY);
 #endif
+#endif
+#if defined(UM32_TIM5_IS_USED)
 #if UM32_ST_USE_TIM5
   nvicEnableVector(UM32_TIM5_NUMBER, UM32_ST_IRQ_PRIORITY);
+#else
+  nvicEnableVector(UM32_TIM5_NUMBER, UM32_IRQ_TIM5_PRIORITY);
+#endif
+#endif
+#if defined(UM32_TIM6_IS_USED)
+  nvicEnableVector(UM32_TIM6_NUMBER, UM32_IRQ_TIM6_PRIORITY);
+#endif
+#if defined(UM32_TIM7_IS_USED)
+  nvicEnableVector(UM32_TIM7_NUMBER, UM32_IRQ_TIM7_PRIORITY);
+#endif
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM12_IS_USED)
+  nvicEnableVector(UM32_TIM8_BRK_TIM12_NUMBER,
+                   UM32_IRQ_TIM8_BRK_TIM12_PRIORITY);
+#endif
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM13_IS_USED)
+  nvicEnableVector(UM32_TIM8_UP_TIM13_NUMBER,
+                   UM32_IRQ_TIM8_UP_TIM13_PRIORITY);
+#endif
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM14_IS_USED)
+  nvicEnableVector(UM32_TIM8_TRG_COM_TIM14_NUMBER,
+                   UM32_IRQ_TIM8_TRG_COM_TIM14_PRIORITY);
+#endif
+#if defined(UM32_TIM8_IS_USED)
+  nvicEnableVector(UM32_TIM8_CC_NUMBER, UM32_IRQ_TIM8_CC_PRIORITY);
 #endif
 #if HAL_USE_PAL && (PAL_USE_WAIT || PAL_USE_CALLBACKS)
   nvicEnableVector(UM32_EXTI0_NUMBER, UM32_IRQ_EXTI_PRIORITY);
@@ -249,17 +721,47 @@ void irqInit(void) {
  */
 void irqDeinit(void) {
 
-#if UM32_ST_USE_TIM2
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM9_IS_USED)
+  nvicDisableVector(UM32_TIM1_BRK_TIM9_NUMBER);
+#endif
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM10_IS_USED)
+  nvicDisableVector(UM32_TIM1_UP_TIM10_NUMBER);
+#endif
+#if defined(UM32_TIM1_IS_USED) || defined(UM32_TIM11_IS_USED)
+  nvicDisableVector(UM32_TIM1_TRG_COM_TIM11_NUMBER);
+#endif
+#if defined(UM32_TIM1_IS_USED)
+  nvicDisableVector(UM32_TIM1_CC_NUMBER);
+#endif
+#if defined(UM32_TIM2_IS_USED)
   nvicDisableVector(UM32_TIM2_NUMBER);
 #endif
-#if UM32_ST_USE_TIM3
+#if defined(UM32_TIM3_IS_USED)
   nvicDisableVector(UM32_TIM3_NUMBER);
 #endif
-#if UM32_ST_USE_TIM4
+#if defined(UM32_TIM4_IS_USED)
   nvicDisableVector(UM32_TIM4_NUMBER);
 #endif
-#if UM32_ST_USE_TIM5
+#if defined(UM32_TIM5_IS_USED)
   nvicDisableVector(UM32_TIM5_NUMBER);
+#endif
+#if defined(UM32_TIM6_IS_USED)
+  nvicDisableVector(UM32_TIM6_NUMBER);
+#endif
+#if defined(UM32_TIM7_IS_USED)
+  nvicDisableVector(UM32_TIM7_NUMBER);
+#endif
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM12_IS_USED)
+  nvicDisableVector(UM32_TIM8_BRK_TIM12_NUMBER);
+#endif
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM13_IS_USED)
+  nvicDisableVector(UM32_TIM8_UP_TIM13_NUMBER);
+#endif
+#if defined(UM32_TIM8_IS_USED) || defined(UM32_TIM14_IS_USED)
+  nvicDisableVector(UM32_TIM8_TRG_COM_TIM14_NUMBER);
+#endif
+#if defined(UM32_TIM8_IS_USED)
+  nvicDisableVector(UM32_TIM8_CC_NUMBER);
 #endif
 #if HAL_USE_PAL && (PAL_USE_WAIT || PAL_USE_CALLBACKS)
   nvicDisableVector(UM32_EXTI0_NUMBER);
