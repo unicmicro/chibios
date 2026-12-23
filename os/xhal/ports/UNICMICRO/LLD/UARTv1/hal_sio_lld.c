@@ -36,12 +36,6 @@
 /* Receive data events, served through the one-shot RX interrupt.*/
 #define RX_EVENTS                   (SIO_EV_RX_NOTEMPTY | SIO_EV_RX_IDLE)
 
-/* DesignWare busy-detect interrupt ID in IIR[3:0].*/
-#define UART_IIR_IID_BUSY           0x07U
-
-/* Allowed MCR user configuration bits (auto RTS/CTS flow control).*/
-#define UART_MCR_CFG_MASK           (UART_MCR_AFCE | UART_MCR_RTS)
-
 /*===========================================================================*/
 /* Driver exported variables.                                                */
 /*===========================================================================*/
@@ -587,9 +581,7 @@ void sio_lld_stop(SIODriver *siop) {
  * @notapi
  */
 const SIOConfig *sio_lld_setcfg(SIODriver *siop, const SIOConfig *config) {
-  UART_TypeDef *u = siop->uart;
-  uint32_t baud, num, scaled_div, intdiv, frac, ticks, extra;
-  uint64_t actual_num, target_num, error;
+  uint32_t baud, intdiv, frac, ticks, extra;
   syssts_t sts;
 
   if (config == NULL) {
@@ -597,25 +589,8 @@ const SIOConfig *sio_lld_setcfg(SIODriver *siop, const SIOConfig *config) {
   }
 
   baud = config->baud;
-  if ((baud == 0U) || (baud > (siop->clock / 16U)) ||
-      (config->lcr > 0x3FU) || ((config->mcr & ~UART_MCR_CFG_MASK) != 0U)) {
-    return NULL;
-  }
-
-  /* Baud = clock / (16 * (intdiv + frac / 64)) = (4 * clock) / scaled_div.*/
-  num = 4U * siop->clock;
-  scaled_div = (num + (baud / 2U)) / baud;
-  intdiv = scaled_div >> 6U;
-  frac = scaled_div & 0x3FU;
-  if ((intdiv == 0U) || (intdiv > 0xFFFFU)) {
-    return NULL;
-  }
-
-  actual_num = (uint64_t)scaled_div * (uint64_t)baud;
-  target_num = (uint64_t)num;
-  error = actual_num > target_num ? actual_num - target_num
-                                  : target_num - actual_num;
-  if ((error * 40ULL) > actual_num) {
+  if (!um32_uart_calc_divisor(siop->clock, baud, config->lcr, config->mcr,
+                              &intdiv, &frac)) {
     return NULL;
   }
 
@@ -629,19 +604,7 @@ const SIOConfig *sio_lld_setcfg(SIODriver *siop, const SIOConfig *config) {
 
   sts = chSysGetStatusAndLockX();
   reset_uart(siop);
-
-  /* Isolate external RX via internal loopback while programming LCR/divisor.*/
-  u->MCR = UART_MCR_LB;
-  u->DLF = frac;
-  u->LCR = UART_LCR_DLAB;
-  u->DLL = intdiv & 0xFFU;
-  u->DLH = (intdiv >> 8U) & 0xFFU;
-  u->LCR = config->lcr;
-  (void)u->USR;
-  u->FCR = UART_FCR_FIFOE | UART_FCR_RT_0 |
-           UART_FCR_RFIFOR | UART_FCR_XFIFOR;
-  u->MCR = config->mcr & UART_MCR_CFG_MASK;
-  (void)u->LSR;
+  um32_uart_setup_hw(siop->uart, intdiv, frac, config->lcr, config->mcr);
   siop->idle_delay = (sysinterval_t)ticks;
   set_irqs(siop);
   chSysRestoreStatusX(sts);
@@ -964,7 +927,7 @@ void sio_lld_serve_interrupt(SIODriver *siop) {
 
   /* Acknowledge IIR (and USR if DesignWare raised busy-detect IID 0x07).*/
   iir = siop->uart->IIR;
-  if ((iir & UART_IIR_IID) == UART_IIR_IID_BUSY) {
+  if ((iir & UART_IIR_IID) == UM32_UART_IIR_IID_BUSY) {
     (void)siop->uart->USR;
   }
 
