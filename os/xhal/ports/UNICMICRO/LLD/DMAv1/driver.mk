@@ -1,0 +1,2 @@
+PLATFORMSRC += $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/DMAv1/um32_dma.c
+PLATFORMINC += $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/DMAv1

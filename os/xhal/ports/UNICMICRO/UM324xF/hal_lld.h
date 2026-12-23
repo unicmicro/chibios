@@ -109,6 +109,7 @@ typedef uint32_t halcnt_t;
 #include "cache.h"
 #include "mpu_v7m.h"
 #include "um32_isr.h"
+#include "um32_dma.h"
 
 #ifdef __cplusplus
 extern "C" {
