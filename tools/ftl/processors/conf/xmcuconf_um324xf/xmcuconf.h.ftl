@@ -60,12 +60,90 @@
  * IRQ system settings.
  */
 #define UM32_IRQ_EXTI_PRIORITY              ${doc.UM32_IRQ_EXTI_PRIORITY!"6"}
+#define UM32_IRQ_TIM1_BRK_TIM9_PRIORITY     ${doc.UM32_IRQ_TIM1_BRK_TIM9_PRIORITY!"7"}
+#define UM32_IRQ_TIM1_UP_TIM10_PRIORITY     ${doc.UM32_IRQ_TIM1_UP_TIM10_PRIORITY!"7"}
+#define UM32_IRQ_TIM1_TRG_COM_TIM11_PRIORITY ${doc.UM32_IRQ_TIM1_TRG_COM_TIM11_PRIORITY!"7"}
+#define UM32_IRQ_TIM1_CC_PRIORITY           ${doc.UM32_IRQ_TIM1_CC_PRIORITY!"7"}
+#define UM32_IRQ_TIM2_PRIORITY              ${doc.UM32_IRQ_TIM2_PRIORITY!"7"}
+#define UM32_IRQ_TIM3_PRIORITY              ${doc.UM32_IRQ_TIM3_PRIORITY!"7"}
+#define UM32_IRQ_TIM4_PRIORITY              ${doc.UM32_IRQ_TIM4_PRIORITY!"7"}
+#define UM32_IRQ_TIM5_PRIORITY              ${doc.UM32_IRQ_TIM5_PRIORITY!"7"}
+#define UM32_IRQ_TIM6_PRIORITY              ${doc.UM32_IRQ_TIM6_PRIORITY!"7"}
+#define UM32_IRQ_TIM7_PRIORITY              ${doc.UM32_IRQ_TIM7_PRIORITY!"7"}
+#define UM32_IRQ_TIM8_BRK_TIM12_PRIORITY    ${doc.UM32_IRQ_TIM8_BRK_TIM12_PRIORITY!"7"}
+#define UM32_IRQ_TIM8_UP_TIM13_PRIORITY     ${doc.UM32_IRQ_TIM8_UP_TIM13_PRIORITY!"7"}
+#define UM32_IRQ_TIM8_TRG_COM_TIM14_PRIORITY ${doc.UM32_IRQ_TIM8_TRG_COM_TIM14_PRIORITY!"7"}
+#define UM32_IRQ_TIM8_CC_PRIORITY           ${doc.UM32_IRQ_TIM8_CC_PRIORITY!"7"}
 
 /*
- * ST driver system settings.
+ * ADC driver system settings.
  */
-#define UM32_ST_IRQ_PRIORITY                ${doc.UM32_ST_IRQ_PRIORITY!"8"}
-#define UM32_ST_USE_TIMER                   ${doc.UM32_ST_USE_TIMER!"2"}
+#define UM32_ADC_USE_ADC1                   ${doc.UM32_ADC_USE_ADC1!"FALSE"}
+#define UM32_ADC_USE_ADC2                   ${doc.UM32_ADC_USE_ADC2!"FALSE"}
+#define UM32_ADC_ADC1_IRQ_PRIORITY          ${doc.UM32_ADC_ADC1_IRQ_PRIORITY!"5"}
+#define UM32_ADC_ADC2_IRQ_PRIORITY          ${doc.UM32_ADC_ADC2_IRQ_PRIORITY!"5"}
+
+/*
+ * GPT driver system settings.
+ */
+#define UM32_GPT_USE_TIM1                   ${doc.UM32_GPT_USE_TIM1!"FALSE"}
+#define UM32_GPT_USE_TIM2                   ${doc.UM32_GPT_USE_TIM2!"FALSE"}
+#define UM32_GPT_USE_TIM3                   ${doc.UM32_GPT_USE_TIM3!"FALSE"}
+#define UM32_GPT_USE_TIM4                   ${doc.UM32_GPT_USE_TIM4!"FALSE"}
+#define UM32_GPT_USE_TIM5                   ${doc.UM32_GPT_USE_TIM5!"FALSE"}
+#define UM32_GPT_USE_TIM6                   ${doc.UM32_GPT_USE_TIM6!"FALSE"}
+#define UM32_GPT_USE_TIM7                   ${doc.UM32_GPT_USE_TIM7!"FALSE"}
+#define UM32_GPT_USE_TIM8                   ${doc.UM32_GPT_USE_TIM8!"FALSE"}
+#define UM32_GPT_USE_TIM9                   ${doc.UM32_GPT_USE_TIM9!"FALSE"}
+#define UM32_GPT_USE_TIM10                  ${doc.UM32_GPT_USE_TIM10!"FALSE"}
+#define UM32_GPT_USE_TIM11                  ${doc.UM32_GPT_USE_TIM11!"FALSE"}
+#define UM32_GPT_USE_TIM12                  ${doc.UM32_GPT_USE_TIM12!"FALSE"}
+#define UM32_GPT_USE_TIM13                  ${doc.UM32_GPT_USE_TIM13!"FALSE"}
+#define UM32_GPT_USE_TIM14                  ${doc.UM32_GPT_USE_TIM14!"FALSE"}
+
+/*
+ * I2C driver system settings.
+ */
+#define UM32_I2C_USE_I2C1                   ${doc.UM32_I2C_USE_I2C1!"FALSE"}
+#define UM32_I2C_USE_I2C2                   ${doc.UM32_I2C_USE_I2C2!"FALSE"}
+#define UM32_I2C_USE_I2C3                   ${doc.UM32_I2C_USE_I2C3!"FALSE"}
+#define UM32_I2C_BUSY_TIMEOUT               ${doc.UM32_I2C_BUSY_TIMEOUT!"50"}
+#define UM32_I2C_ADDRESS_MODE_10BIT         ${doc.UM32_I2C_ADDRESS_MODE_10BIT!"FALSE"}
+#define UM32_I2C_I2C1_IRQ_PRIORITY          ${doc.UM32_I2C_I2C1_IRQ_PRIORITY!"10"}
+#define UM32_I2C_I2C2_IRQ_PRIORITY          ${doc.UM32_I2C_I2C2_IRQ_PRIORITY!"10"}
+#define UM32_I2C_I2C3_IRQ_PRIORITY          ${doc.UM32_I2C_I2C3_IRQ_PRIORITY!"10"}
+
+/*
+ * ICU driver system settings.
+ */
+#define UM32_ICU_USE_TIM1                   ${doc.UM32_ICU_USE_TIM1!"FALSE"}
+#define UM32_ICU_USE_TIM2                   ${doc.UM32_ICU_USE_TIM2!"FALSE"}
+#define UM32_ICU_USE_TIM3                   ${doc.UM32_ICU_USE_TIM3!"FALSE"}
+#define UM32_ICU_USE_TIM4                   ${doc.UM32_ICU_USE_TIM4!"FALSE"}
+#define UM32_ICU_USE_TIM5                   ${doc.UM32_ICU_USE_TIM5!"FALSE"}
+#define UM32_ICU_USE_TIM8                   ${doc.UM32_ICU_USE_TIM8!"FALSE"}
+#define UM32_ICU_USE_TIM9                   ${doc.UM32_ICU_USE_TIM9!"FALSE"}
+#define UM32_ICU_USE_TIM10                  ${doc.UM32_ICU_USE_TIM10!"FALSE"}
+#define UM32_ICU_USE_TIM11                  ${doc.UM32_ICU_USE_TIM11!"FALSE"}
+#define UM32_ICU_USE_TIM12                  ${doc.UM32_ICU_USE_TIM12!"FALSE"}
+#define UM32_ICU_USE_TIM13                  ${doc.UM32_ICU_USE_TIM13!"FALSE"}
+#define UM32_ICU_USE_TIM14                  ${doc.UM32_ICU_USE_TIM14!"FALSE"}
+
+/*
+ * PWM driver system settings.
+ */
+#define UM32_PWM_USE_TIM1                   ${doc.UM32_PWM_USE_TIM1!"FALSE"}
+#define UM32_PWM_USE_TIM2                   ${doc.UM32_PWM_USE_TIM2!"FALSE"}
+#define UM32_PWM_USE_TIM3                   ${doc.UM32_PWM_USE_TIM3!"FALSE"}
+#define UM32_PWM_USE_TIM4                   ${doc.UM32_PWM_USE_TIM4!"FALSE"}
+#define UM32_PWM_USE_TIM5                   ${doc.UM32_PWM_USE_TIM5!"FALSE"}
+#define UM32_PWM_USE_TIM8                   ${doc.UM32_PWM_USE_TIM8!"FALSE"}
+#define UM32_PWM_USE_TIM9                   ${doc.UM32_PWM_USE_TIM9!"FALSE"}
+#define UM32_PWM_USE_TIM10                  ${doc.UM32_PWM_USE_TIM10!"FALSE"}
+#define UM32_PWM_USE_TIM11                  ${doc.UM32_PWM_USE_TIM11!"FALSE"}
+#define UM32_PWM_USE_TIM12                  ${doc.UM32_PWM_USE_TIM12!"FALSE"}
+#define UM32_PWM_USE_TIM13                  ${doc.UM32_PWM_USE_TIM13!"FALSE"}
+#define UM32_PWM_USE_TIM14                  ${doc.UM32_PWM_USE_TIM14!"FALSE"}
 
 /*
  * SIO driver system settings.
@@ -82,5 +160,23 @@
 #define UM32_SIO_UART4_IRQ_PRIORITY         ${doc.UM32_SIO_UART4_IRQ_PRIORITY!"12"}
 #define UM32_SIO_UART5_IRQ_PRIORITY         ${doc.UM32_SIO_UART5_IRQ_PRIORITY!"12"}
 #define UM32_SIO_UART6_IRQ_PRIORITY         ${doc.UM32_SIO_UART6_IRQ_PRIORITY!"12"}
+
+/*
+ * SPI driver system settings.
+ */
+#define UM32_SPI_USE_SPI1                   ${doc.UM32_SPI_USE_SPI1!"FALSE"}
+#define UM32_SPI_USE_SPI2                   ${doc.UM32_SPI_USE_SPI2!"FALSE"}
+#define UM32_SPI_USE_SPI3                   ${doc.UM32_SPI_USE_SPI3!"FALSE"}
+#define UM32_SPI_USE_SPI4                   ${doc.UM32_SPI_USE_SPI4!"FALSE"}
+#define UM32_SPI_SPI1_IRQ_PRIORITY          ${doc.UM32_SPI_SPI1_IRQ_PRIORITY!"10"}
+#define UM32_SPI_SPI2_IRQ_PRIORITY          ${doc.UM32_SPI_SPI2_IRQ_PRIORITY!"10"}
+#define UM32_SPI_SPI3_IRQ_PRIORITY          ${doc.UM32_SPI_SPI3_IRQ_PRIORITY!"10"}
+#define UM32_SPI_SPI4_IRQ_PRIORITY          ${doc.UM32_SPI_SPI4_IRQ_PRIORITY!"10"}
+
+/*
+ * ST driver system settings.
+ */
+#define UM32_ST_IRQ_PRIORITY                ${doc.UM32_ST_IRQ_PRIORITY!"8"}
+#define UM32_ST_USE_TIMER                   ${doc.UM32_ST_USE_TIMER!"2"}
 
 #endif /* XMCUCONF_H */

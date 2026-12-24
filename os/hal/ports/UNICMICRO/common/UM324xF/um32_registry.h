@@ -158,6 +158,8 @@
 /* ADC / DAC attributes.*/
 #define UM32_HAS_ADC1                       TRUE
 #define UM32_HAS_ADC2                       TRUE
+#define UM32_ADC_NUM_CHANNELS               16U
+#define UM32_ADC_MAX_SEQUENCE               20U
 #define UM32_HAS_DAC1                       TRUE
 
 /* USB / SDIO / EMAC / Crypto / RNG / Watchdog attributes.*/
