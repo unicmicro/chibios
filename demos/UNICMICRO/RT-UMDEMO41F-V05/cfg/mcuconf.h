@@ -229,6 +229,8 @@
  * WDG driver system settings.
  */
 #define UM32_WDG_USE_IWDT                   FALSE
+#define UM32_WDG_USE_WWDT                   FALSE
+#define UM32_WDG_WWDT_IRQ_PRIORITY          4
 
 /*
  * WSPI driver system settings.

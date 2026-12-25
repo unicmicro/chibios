@@ -35,10 +35,17 @@
 /*===========================================================================*/
 
 /**
- * @brief   WDGD1 driver identifier.
+ * @brief   WDGD1 (IWDT) driver identifier.
  */
 #if UM32_WDG_USE_IWDT || defined(__DOXYGEN__)
 WDGDriver WDGD1;
+#endif
+
+/**
+ * @brief   WDGD2 (WWDT) driver identifier.
+ */
+#if UM32_WDG_USE_WWDT || defined(__DOXYGEN__)
+WDGDriver WDGD2;
 #endif
 
 /*===========================================================================*/
@@ -52,6 +59,32 @@ WDGDriver WDGD1;
 /*===========================================================================*/
 /* Driver interrupt handlers.                                                */
 /*===========================================================================*/
+
+#if UM32_WDG_USE_WWDT || defined(__DOXYGEN__)
+#if !defined(UM32_WWDT_SUPPRESS_ISR)
+#if !defined(UM32_WWDT_HANDLER)
+#error "UM32_WWDT_HANDLER not defined"
+#endif
+/**
+ * @brief   WWDT early-warning interrupt handler.
+ *
+ * @isr
+ */
+OSAL_IRQ_HANDLER(UM32_WWDT_HANDLER) {
+
+  OSAL_IRQ_PROLOGUE();
+
+  if (um32_wwdt_ack_ewi(WWDT)) {
+    if ((WDGD2.state == WDG_READY) && (WDGD2.config != NULL) &&
+        (WDGD2.config->ewi_cb != NULL)) {
+      WDGD2.config->ewi_cb(&WDGD2);
+    }
+  }
+
+  OSAL_IRQ_EPILOGUE();
+}
+#endif /* !defined(UM32_WWDT_SUPPRESS_ISR) */
+#endif /* UM32_WDG_USE_WWDT */
 
 /*===========================================================================*/
 /* Driver exported functions.                                                */
@@ -68,6 +101,13 @@ void wdg_lld_init(void) {
   WDGD1.state  = WDG_STOP;
   WDGD1.config = NULL;
   WDGD1.wdg    = IWDT;
+  WDGD1.wwdt   = NULL;
+#endif
+#if UM32_WDG_USE_WWDT
+  WDGD2.state  = WDG_STOP;
+  WDGD2.config = NULL;
+  WDGD2.wdg    = NULL;
+  WDGD2.wwdt   = WWDT;
 #endif
 }
 
@@ -81,19 +121,48 @@ void wdg_lld_init(void) {
  */
 msg_t wdg_lld_start(WDGDriver *wdgp) {
 
-  pmuEnableIWDT();
-  pmuResetIWDT();
+#if UM32_WDG_USE_WWDT
+  if (&WDGD2 == wdgp) {
+    if (!um32_wwdt_is_valid_cfg(wdgp->config->wwdt_cfg)) {
+      return HAL_RET_CONFIG_ERROR;
+    }
 
-  if (!um32_iwdt_configure_hw(wdgp->wdg,
-                              wdgp->config->div,
-                              wdgp->config->load,
-                              wdgp->config->stall)) {
-    pmuResetIWDT();
-    pmuDisableIWDT();
-    return HAL_RET_HW_FAILURE;
+    rcmEnableWWDT();
+    rcmResetWWDT();
+    nvicClearPending(UM32_WWDT_NUMBER);
+    if (wdgp->config->ewi_cb != NULL) {
+      nvicEnableVector(UM32_WWDT_NUMBER, UM32_WDG_WWDT_IRQ_PRIORITY);
+    }
+    else {
+      nvicDisableVector(UM32_WWDT_NUMBER);
+    }
+
+    um32_wwdt_start_hw(wdgp->wwdt,
+                       wdgp->config->wwdt_cfg,
+                       wdgp->config->ewi_cb != NULL);
+    return HAL_RET_SUCCESS;
   }
+#endif
 
-  return HAL_RET_SUCCESS;
+#if UM32_WDG_USE_IWDT
+  if (&WDGD1 == wdgp) {
+    pmuEnableIWDT();
+    pmuResetIWDT();
+
+    if (!um32_iwdt_configure_hw(wdgp->wdg,
+                                wdgp->config->div,
+                                wdgp->config->load,
+                                wdgp->config->stall)) {
+      pmuResetIWDT();
+      pmuDisableIWDT();
+      return HAL_RET_HW_FAILURE;
+    }
+
+    return HAL_RET_SUCCESS;
+  }
+#endif
+
+  return HAL_RET_CONFIG_ERROR;
 }
 
 /**
@@ -106,9 +175,22 @@ msg_t wdg_lld_start(WDGDriver *wdgp) {
 void wdg_lld_stop(WDGDriver *wdgp) {
 
   if (wdgp->state == WDG_READY) {
-    um32_iwdt_disarm_hw(wdgp->wdg);
-    pmuResetIWDT();
-    pmuDisableIWDT();
+#if UM32_WDG_USE_WWDT
+    if (&WDGD2 == wdgp) {
+      nvicDisableVector(UM32_WWDT_NUMBER);
+      nvicClearPending(UM32_WWDT_NUMBER);
+      rcmResetWWDT();
+      rcmDisableWWDT();
+      return;
+    }
+#endif
+#if UM32_WDG_USE_IWDT
+    if (&WDGD1 == wdgp) {
+      um32_iwdt_disarm_hw(wdgp->wdg);
+      pmuResetIWDT();
+      pmuDisableIWDT();
+    }
+#endif
   }
 }
 
@@ -121,7 +203,17 @@ void wdg_lld_stop(WDGDriver *wdgp) {
  */
 void wdg_lld_reset(WDGDriver *wdgp) {
 
-  um32_iwdt_reload_hw(wdgp->wdg);
+#if UM32_WDG_USE_WWDT
+  if (&WDGD2 == wdgp) {
+    um32_wwdt_reload_hw(wdgp->wwdt, wdgp->config->wwdt_check_window);
+    return;
+  }
+#endif
+#if UM32_WDG_USE_IWDT
+  if (&WDGD1 == wdgp) {
+    um32_iwdt_reload_hw(wdgp->wdg);
+  }
+#endif
 }
 
 #endif /* HAL_USE_WDG == TRUE */

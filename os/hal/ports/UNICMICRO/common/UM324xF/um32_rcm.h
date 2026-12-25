@@ -280,6 +280,10 @@
 #define rcmEnableCAN2()             rcmEnablePeripheral(&RCM->APB3CKENR, RCM_APB3CKENR_CAN2EN)
 #define rcmDisableCAN2()            rcmDisablePeripheral(&RCM->APB3CKENR, RCM_APB3CKENR_CAN2EN)
 #define rcmResetCAN2()              rcmResetPeripheral(&RCM->APB3RSTR, RCM_APB3RSTR_CAN2RST)
+
+#define rcmEnableWWDT()             rcmEnablePeripheral(&RCM->APB0CKENR, RCM_APB0CKENR_WWDTEN)
+#define rcmDisableWWDT()            rcmDisablePeripheral(&RCM->APB0CKENR, RCM_APB0CKENR_WWDTEN)
+#define rcmResetWWDT()              rcmResetPeripheral(&RCM->APB0RSTR, RCM_APB0RSTR_WWDTRST)
 /** @} */
 
 #endif /* UM32_RCM_H */
