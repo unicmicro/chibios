@@ -16,7 +16,7 @@
 
 /**
  * @file    common/LLD/um32_uart.h
- * @brief   UM324xF DesignWare 16550 FIFO UART helpers shared by HAL and XHAL.
+ * @brief   UM324xF UART1..6 and USART7..8 helpers shared by HAL and XHAL.
  *
  * @addtogroup SIO
  * @{
@@ -59,6 +59,29 @@
  * @brief   Allowed MCR user configuration bits (auto RTS/CTS flow control).
  */
 #define UM32_UART_MCR_CFG_MASK              (UART_MCR_AFCE | UART_MCR_RTS)
+
+/**
+ * @brief   LCR stick parity bit (bit 5, force mark/space parity).
+ */
+#define UM32_UART_LCR_SP                    0x20U
+
+/**
+ * @brief   USART7/USART8 write-protection unlock value ("USA", WPEN = 0).
+ */
+#define UM32_USART_WPMR_UNLOCK              (0x555341UL << USART_WPMR_WPKEY_Pos)
+
+/**
+ * @brief   USART7/USART8 receiver idle timeout (TO + 1 = 48 bit periods).
+ */
+#define UM32_USART_IDLE_TO_BITS             47U
+
+/**
+ * @brief   USART_CSR error and break flags cleared together by CR.RSTSTA.
+ */
+#define UM32_USART_CSR_ERR_MASK             (USART_CSR_OVRE |               \
+                                             USART_CSR_PARE |               \
+                                             USART_CSR_FRAME |              \
+                                             USART_CSR_RXBRK)
 
 /*===========================================================================*/
 /* Driver inline functions.                                                  */
@@ -147,6 +170,155 @@ static inline void um32_uart_setup_hw(UART_TypeDef *u,
            UART_FCR_RFIFOR | UART_FCR_XFIFOR;
   u->MCR = mcr & UM32_UART_MCR_CFG_MASK;
   (void)u->LSR;
+}
+
+/**
+ * @brief   Computes and validates USART7/USART8 MR and BRGR register values.
+ * @details Maps the shared @p lcr / @p mcr format onto @p USART_MR, supports
+ *          16x, 8x and @p MCK/DIV baud generation with 1/8 fractional @p FP,
+ *          and rejects baud errors exceeding 2.5%.
+ *
+ * @param[in] u         pointer to the @p USART_TypeDef register block
+ * @param[in] clock     APB kernel clock frequency in Hz
+ * @param[in] baud      target baud rate
+ * @param[in] lcr       LCR data/stop/parity bits
+ * @param[in] mcr       MCR flow-control bits
+ * @param[out] mrp      computed @p USART_MR value
+ * @param[out] brgrp    computed @p USART_BRGR value
+ * @return              Validation status.
+ * @retval true         if the configuration is valid.
+ * @retval false        if the configuration cannot be applied.
+ *
+ * @notapi
+ */
+static inline bool um32_usart_calc_config(const USART_TypeDef *u,
+                                          uint32_t clock,
+                                          uint32_t baud,
+                                          uint32_t lcr,
+                                          uint32_t mcr,
+                                          uint32_t *mrp,
+                                          uint32_t *brgrp) {
+  uint32_t mr, eff_clk, over_shift, scaled, cd, fp, div_field;
+  uint64_t actual_num, target_num, error;
+
+  if ((baud == 0U) || (baud > (clock / 8U)) ||
+      (lcr > 0x3FU) || ((mcr & ~UM32_UART_MCR_CFG_MASK) != 0U)) {
+    return false;
+  }
+
+  /* Preserve reset Manchester delimiter bits ONEBIT and MODSYNC in MR.*/
+  mr = USART_MR_ONEBIT | USART_MR_MODSYNC;
+  if ((mcr & UART_MCR_AFCE) != 0U) {
+    mr |= USART_MR_MODE_1;
+  }
+
+  /* Data length: LCR.DLS[1:0] (5..8 bits) maps 1:1 to MR.CHRL[1:0].*/
+  mr |= (lcr & UART_LCR_DLS) << USART_MR_CHRL_Pos;
+
+  /* Stop bits: 5-bit + STOP selects 1.5 stop bits, 6..8-bit + STOP -> 2.*/
+  if ((lcr & UART_LCR_STOP) != 0U) {
+    if ((lcr & UART_LCR_DLS) == UM32_UART_LCR_WL5) {
+      mr |= USART_MR_NBSTOP_0;
+    }
+    else {
+      mr |= USART_MR_NBSTOP_1;
+    }
+  }
+
+  /* Parity: none (100b), even (000b), odd (001b), space (010b), mark (011b).*/
+  if ((lcr & UART_LCR_PEN) == 0U) {
+    mr |= USART_MR_PAR_2;
+  }
+  else if ((lcr & UM32_UART_LCR_SP) != 0U) {
+    mr |= ((lcr & UART_LCR_EPS) != 0U) ? USART_MR_PAR_1
+                                       : (USART_MR_PAR_1 | USART_MR_PAR_0);
+  }
+  else if ((lcr & UART_LCR_EPS) == 0U) {
+    mr |= USART_MR_PAR_0;
+  }
+
+  /* Select 16x (OVER=0), 8x (OVER=1), or MCK/DIV for very low baud rates.*/
+  eff_clk = clock;
+  if (baud > (clock / 16U)) {
+    mr |= USART_MR_OVER;
+    over_shift = 0U;
+  }
+  else {
+    over_shift = 1U;
+    scaled = (eff_clk + (baud << 0U)) / (2U * baud);
+    if ((scaled >> 3U) > 0xFFFFU) {
+      div_field = (u == USART7) ?
+                  ((RCM->CFGR1 & RCM_CFGR1_USART7_DIV) >>
+                   RCM_CFGR1_USART7_DIV_Pos) :
+                  ((RCM->CFGR1 & RCM_CFGR1_USART8_DIV) >>
+                   RCM_CFGR1_USART8_DIV_Pos);
+      if (div_field == 0U) {
+        return false;
+      }
+      eff_clk = clock / (div_field + 1U);
+      mr |= USART_MR_USCLKS_0;
+    }
+  }
+
+  /* Scaled = 8 * CD + FP; baud = eff_clk / ((1 << over_shift) * scaled).*/
+  if (over_shift != 0U) {
+    scaled = (eff_clk + baud) / (2U * baud);
+    target_num = (uint64_t)eff_clk;
+    actual_num = 2ULL * (uint64_t)scaled * (uint64_t)baud;
+  }
+  else {
+    scaled = (eff_clk + (baud / 2U)) / baud;
+    target_num = (uint64_t)eff_clk;
+    actual_num = (uint64_t)scaled * (uint64_t)baud;
+  }
+
+  cd = scaled >> 3U;
+  fp = scaled & 0x7U;
+  if ((cd == 0U) || (cd > 0xFFFFU)) {
+    return false;
+  }
+
+  error = actual_num > target_num ? actual_num - target_num
+                                  : target_num - actual_num;
+  if ((error * 40ULL) > actual_num) {
+    return false;
+  }
+
+  *mrp = mr;
+  *brgrp = (cd << USART_BRGR_CD_Pos) | (fp << USART_BRGR_FP_Pos);
+  return true;
+}
+
+/**
+ * @brief   Programs the USART7/USART8 registers and arms RX idle timeout.
+ *
+ * @param[in] u         pointer to the @p USART_TypeDef register block
+ * @param[in] mr        computed @p USART_MR value
+ * @param[in] brgr      computed @p USART_BRGR value
+ * @param[in] mcr       MCR flow-control bits
+ *
+ * @notapi
+ */
+static inline void um32_usart_setup_hw(USART_TypeDef *u,
+                                       uint32_t mr,
+                                       uint32_t brgr,
+                                       uint32_t mcr) {
+  uint32_t cr_en = USART_CR_RXEN | USART_CR_TXEN;
+
+  u->IDR  = 0xFFFFFFFFUL;
+  u->WPMR = UM32_USART_WPMR_UNLOCK;
+  u->CR   = USART_CR_RSTRX | USART_CR_RSTTX |
+            USART_CR_RXDIS | USART_CR_TXDIS | USART_CR_RSTSTA;
+  u->BRGR = brgr;
+  u->MR   = mr;
+  u->TTGR = 0U;
+  u->RTOR = UM32_USART_IDLE_TO_BITS;
+  u->CR   = USART_CR_STTTO;
+  if ((mcr & (UART_MCR_AFCE | UART_MCR_RTS)) == UART_MCR_RTS) {
+    cr_en |= USART_CR_RTSEN;
+  }
+  u->CR   = cr_en;
+  (void)u->CSR;
 }
 
 #endif /* UM32_UART_H */

@@ -72,6 +72,7 @@
 
 #define rcmEnableSDIO()             rcmEnablePeripheral(&RCM->AHB0CKENR, RCM_AHB0CKENR_SDIOEN)
 #define rcmDisableSDIO()            rcmDisablePeripheral(&RCM->AHB0CKENR, RCM_AHB0CKENR_SDIOEN)
+#define rcmResetSDIO()              rcmResetPeripheral(&RCM->AHB0RSTR, RCM_AHB0RSTR_SDIORST)
 /** @} */
 
 /**
@@ -165,9 +166,11 @@
 
 #define rcmEnableUSART7()           rcmEnablePeripheral(&RCM->APB0CKENR, RCM_APB0CKENR_USART7EN)
 #define rcmDisableUSART7()          rcmDisablePeripheral(&RCM->APB0CKENR, RCM_APB0CKENR_USART7EN)
+#define rcmResetUSART7()            rcmResetPeripheral(&RCM->APB0RSTR, RCM_APB0RSTR_USART7RST)
 
 #define rcmEnableUSART8()           rcmEnablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_USART8EN)
 #define rcmDisableUSART8()          rcmDisablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_USART8EN)
+#define rcmResetUSART8()            rcmResetPeripheral(&RCM->APB2RSTR, RCM_APB2RSTR_USART8RST)
 /** @} */
 
 /**

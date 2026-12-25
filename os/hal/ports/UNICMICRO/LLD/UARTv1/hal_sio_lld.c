@@ -16,7 +16,7 @@
 
 /**
  * @file    UARTv1/hal_sio_lld.c
- * @brief   UM324xF Classic HAL DesignWare 16550 UART SIO low level code.
+ * @brief   UM324xF Classic HAL UART1..6 and USART7..8 SIO low level code.
  *
  * @addtogroup SIO
  * @{
@@ -82,6 +82,20 @@ SIODriver SIOD5;
 SIODriver SIOD6;
 #endif
 
+/**
+ * @brief   USART7 SIO driver identifier.
+ */
+#if UM32_SIO_USE_USART7 || defined(__DOXYGEN__)
+SIODriver SIOD7;
+#endif
+
+/**
+ * @brief   USART8 SIO driver identifier.
+ */
+#if UM32_SIO_USE_USART8 || defined(__DOXYGEN__)
+SIODriver SIOD8;
+#endif
+
 /*===========================================================================*/
 /* Driver local variables and types.                                         */
 /*===========================================================================*/
@@ -120,7 +134,24 @@ static inline sioevents_t waited_events(SIODriver *siop) {
 }
 
 /**
- * @brief   Latches the line status events.
+ * @brief   Ends the receiver idle state when a receive burst is in progress.
+ *
+ * @param[in] siop      pointer to the @p SIODriver object
+ */
+static void rx_end_idle(SIODriver *siop) {
+
+  siop->rx_burst = true;
+  siop->rx_idle = false;
+  if ((siop->delivered & SIO_EV_RXIDLE) != 0U) {
+    siop->latched &= ~SIO_EV_RXIDLE;
+    siop->delivered &= ~SIO_EV_RXIDLE;
+  }
+  siop->wakeups &= ~SIO_EV_RXIDLE;
+}
+
+#if UM32_SIO_HAS_UART || defined(__DOXYGEN__)
+/**
+ * @brief   Latches the DesignWare UART line status events.
  *
  * @param[in] siop      pointer to the @p SIODriver object
  * @param[in] lsr       sampled LSR register value
@@ -163,24 +194,6 @@ static uint32_t latch_status(SIODriver *siop, uint32_t lsr, bool notify) {
 }
 
 /**
- * @brief   Samples the destructive line status register under system lock.
- *
- * @param[in] siop      pointer to the @p SIODriver object
- * @param[in] notify    pend the UART interrupt for newly latched events
- * @return              The sampled LSR register value.
- */
-static uint32_t sample_status(SIODriver *siop, bool notify) {
-  uint32_t lsr = siop->uart->LSR;
-
-  if (((lsr & (UART_LSR_OE | UART_LSR_PE | UART_LSR_FE |
-               UART_LSR_BI)) != 0U) ||
-      (((lsr & UART_LSR_TEMT) != 0U) && siop->tx_pending)) {
-    return latch_status(siop, lsr, notify);
-  }
-  return lsr;
-}
-
-/**
  * @brief   Returns whether THRE must start a transmission end check.
  *
  * @param[in] siop      pointer to the @p SIODriver object
@@ -197,43 +210,6 @@ static inline bool needs_tx_check(SIODriver *siop) {
 #else
   return requested && siop->tx_pending;
 #endif
-}
-
-/**
- * @brief   Updates the UART interrupt enables.
- *
- * @param[in] siop      pointer to the @p SIODriver object
- */
-static void set_irqs(SIODriver *siop) {
-  sioevents_t armed = siop->enabled & ~siop->delivered;
-  uint32_t ier = 0U;
-
-  if ((siop->enabled & RX_ERRORS) != 0U) {
-    ier |= UART_IER_ELSI;
-  }
-  if (((siop->enabled & RX_EVENTS) != 0U) && !siop->rx_seen) {
-    ier |= UART_IER_ERBFI;
-  }
-  if (((armed & SIO_EV_TXNOTFULL) != 0U) || needs_tx_check(siop)) {
-    ier |= UART_IER_ETBEI;
-  }
-  siop->uart->IER = ier;
-}
-
-/**
- * @brief   Ends the receiver idle state when a receive burst is in progress.
- *
- * @param[in] siop      pointer to the @p SIODriver object
- */
-static void rx_end_idle(SIODriver *siop) {
-
-  siop->rx_burst = true;
-  siop->rx_idle = false;
-  if ((siop->delivered & SIO_EV_RXIDLE) != 0U) {
-    siop->latched &= ~SIO_EV_RXIDLE;
-    siop->delivered &= ~SIO_EV_RXIDLE;
-  }
-  siop->wakeups &= ~SIO_EV_RXIDLE;
 }
 
 #if defined(__CHIBIOS_RT__) || defined(__DOXYGEN__)
@@ -324,7 +300,7 @@ static void rx_track(SIODriver *siop, bool grew) {
 }
 
 /**
- * @brief   Initializes a driver instance.
+ * @brief   Initializes a DesignWare UART SIO driver instance.
  *
  * @param[out] siop     pointer to the @p SIODriver object
  * @param[in] uart      pointer to the UART registers block
@@ -346,6 +322,7 @@ static void init_uart(SIODriver *siop,
 
   sioObjectInit(siop);
   siop->uart   = uart;
+  siop->usart  = NULL;
   siop->ckenr  = ckenr;
   siop->rstr   = rstr;
   siop->ckmask = ckmask;
@@ -357,9 +334,204 @@ static void init_uart(SIODriver *siop,
   chVTObjectInit(&siop->txvt);
 #endif
 }
+#endif /* UM32_SIO_HAS_UART */
+
+#if UM32_SIO_HAS_USART || defined(__DOXYGEN__)
+/**
+ * @brief   Latches and acknowledges USART7/USART8 CSR status events.
+ *
+ * @param[in] siop      pointer to the @p SIODriver object
+ * @param[in] csr       sampled CSR register value
+ * @param[in] notify    pend the USART interrupt for newly latched events
+ * @return              The @p csr value.
+ */
+CC_NO_INLINE
+static uint32_t latch_usart_status(SIODriver *siop,
+                                   uint32_t csr,
+                                   bool notify) {
+  USART_TypeDef *u = siop->usart;
+  sioevents_t flags = 0U;
+
+  if ((csr & UM32_USART_CSR_ERR_MASK) != 0U) {
+    u->CR = USART_CR_RSTSTA;
+    if ((csr & USART_CSR_OVRE) != 0U) {
+      rx_end_idle(siop);
+      siop->rxcount = UINT8_MAX;
+      flags |= SIO_EV_OVERRUN_ERR;
+    }
+    if ((csr & USART_CSR_PARE) != 0U) {
+      flags |= SIO_EV_PARITY_ERR;
+    }
+    if ((csr & USART_CSR_FRAME) != 0U) {
+      flags |= SIO_EV_FRAMING_ERR;
+    }
+    if ((csr & USART_CSR_RXBRK) != 0U) {
+      flags |= SIO_EV_RXBREAK;
+    }
+  }
+  if ((csr & USART_CSR_TIMEOUT) != 0U) {
+    u->CR = USART_CR_STTTO;
+    siop->rxcount = ((csr & USART_CSR_RXRDY) != 0U) ? 1U : 0U;
+    siop->rx_burst = false;
+    if (!siop->rx_idle) {
+      siop->rx_idle = true;
+      flags |= SIO_EV_RXIDLE;
+    }
+  }
+  if (((csr & USART_CSR_TXEMPTY) != 0U) && siop->tx_pending) {
+    flags |= SIO_EV_TXDONE;
+    siop->tx_pending = false;
+  }
+
+  flags &= ~siop->latched;
+  siop->latched |= flags;
+  if (notify && (flags != 0U)) {
+    sioevents_t waited = waited_events(siop);
+
+    if ((flags & (siop->enabled | waited)) != 0U) {
+      siop->wakeups |= flags & waited;
+      nvicSetPending(siop->irq);
+    }
+  }
+  return csr;
+}
 
 /**
- * @brief   Resets the UART peripheral and driver event state.
+ * @brief   Returns whether USART TXEMPTY interrupt must be enabled.
+ *
+ * @param[in] siop      pointer to the @p SIODriver object
+ * @return              @p true if TXEMPTY must be unmasked.
+ */
+static inline bool needs_usart_tx_check(SIODriver *siop) {
+  bool requested = (siop->enabled & SIO_EV_TXDONE) != 0U;
+
+#if SIO_USE_SYNCHRONIZATION == TRUE
+  requested = requested || (siop->sync_txend != NULL);
+#endif
+  return requested && siop->tx_pending;
+}
+
+/**
+ * @brief   Initializes a USART7/USART8 SIO driver instance.
+ *
+ * @param[out] siop     pointer to the @p SIODriver object
+ * @param[in] usart     pointer to the USART registers block
+ * @param[in] ckenr     pointer to the RCM clock-enable register
+ * @param[in] rstr      pointer to the RCM peripheral-reset register
+ * @param[in] ckmask    clock/reset bit mask
+ * @param[in] clock     APB kernel clock frequency in Hz
+ * @param[in] irq       NVIC interrupt number
+ * @param[in] prio      NVIC interrupt priority
+ */
+static void init_usart(SIODriver *siop,
+                       USART_TypeDef *usart,
+                       volatile uint32_t *ckenr,
+                       volatile uint32_t *rstr,
+                       uint32_t ckmask,
+                       uint32_t clock,
+                       uint32_t irq,
+                       uint32_t prio) {
+
+  sioObjectInit(siop);
+  siop->uart   = NULL;
+  siop->usart  = usart;
+  siop->ckenr  = ckenr;
+  siop->rstr   = rstr;
+  siop->ckmask = ckmask;
+  siop->clock  = clock;
+  siop->irq    = irq;
+  siop->prio   = prio;
+#if defined(__CHIBIOS_RT__)
+  chVTObjectInit(&siop->rxvt);
+  chVTObjectInit(&siop->txvt);
+#endif
+}
+#endif /* UM32_SIO_HAS_USART */
+
+/**
+ * @brief   Samples the line status register under system lock.
+ *
+ * @param[in] siop      pointer to the @p SIODriver object
+ * @param[in] notify    pend the interrupt for newly latched events
+ * @return              The sampled LSR or CSR register value.
+ */
+static uint32_t sample_status(SIODriver *siop, bool notify) {
+
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    uint32_t csr = siop->usart->CSR;
+
+    if (((csr & (UM32_USART_CSR_ERR_MASK | USART_CSR_TIMEOUT)) != 0U) ||
+        (((csr & USART_CSR_TXEMPTY) != 0U) && siop->tx_pending)) {
+      return latch_usart_status(siop, csr, notify);
+    }
+    return csr;
+  }
+#endif
+#if UM32_SIO_HAS_UART
+  {
+    uint32_t lsr = siop->uart->LSR;
+
+    if (((lsr & (UART_LSR_OE | UART_LSR_PE | UART_LSR_FE |
+                 UART_LSR_BI)) != 0U) ||
+        (((lsr & UART_LSR_TEMT) != 0U) && siop->tx_pending)) {
+      return latch_status(siop, lsr, notify);
+    }
+    return lsr;
+  }
+#else
+  return 0U;
+#endif
+}
+
+/**
+ * @brief   Updates the UART/USART interrupt enables.
+ *
+ * @param[in] siop      pointer to the @p SIODriver object
+ */
+static void set_irqs(SIODriver *siop) {
+  sioevents_t armed = siop->enabled & ~siop->delivered;
+  uint32_t ier = 0U;
+
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    if ((siop->enabled & RX_ERRORS) != 0U) {
+      ier |= USART_IER_OVRE | USART_IER_PARE |
+             USART_IER_FRAME | USART_IER_RXBRK;
+    }
+    if (((siop->enabled & RX_EVENTS) != 0U) && !siop->rx_seen) {
+      ier |= USART_IER_RXRDY;
+    }
+    if (((siop->enabled | waited_events(siop)) & SIO_EV_RXIDLE) != 0U) {
+      ier |= USART_IER_TIMEOUT;
+    }
+    if ((armed & SIO_EV_TXNOTFULL) != 0U) {
+      ier |= USART_IER_TXRDY;
+    }
+    if (needs_usart_tx_check(siop)) {
+      ier |= USART_IER_TXEMPTY;
+    }
+    siop->usart->IDR = ~ier;
+    siop->usart->IER = ier;
+    return;
+  }
+#endif
+#if UM32_SIO_HAS_UART
+  if ((siop->enabled & RX_ERRORS) != 0U) {
+    ier |= UART_IER_ELSI;
+  }
+  if (((siop->enabled & RX_EVENTS) != 0U) && !siop->rx_seen) {
+    ier |= UART_IER_ERBFI;
+  }
+  if (((armed & SIO_EV_TXNOTFULL) != 0U) || needs_tx_check(siop)) {
+    ier |= UART_IER_ETBEI;
+  }
+  siop->uart->IER = ier;
+#endif
+}
+
+/**
+ * @brief   Resets the UART/USART peripheral and driver event state.
  * @note    Must be called with the system locked.
  *
  * @param[in] siop      pointer to the @p SIODriver object
@@ -369,11 +541,22 @@ static void reset_uart(SIODriver *siop) {
   *siop->ckenr |= siop->ckmask;
   *siop->rstr  |= siop->ckmask;
   *siop->rstr  &= ~siop->ckmask;
-  siop->uart->IER = 0U;
-  siop->uart->MCR = 0U;
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    siop->usart->IDR = 0xFFFFFFFFUL;
+    siop->usart->CR  = USART_CR_RSTRX | USART_CR_RSTTX |
+                       USART_CR_RXDIS | USART_CR_TXDIS | USART_CR_RSTSTA;
+  }
+#endif
+#if UM32_SIO_HAS_UART
+  if (siop->uart != NULL) {
+    siop->uart->IER = 0U;
+    siop->uart->MCR = 0U;
 #if defined(__CHIBIOS_RT__)
-  chVTResetI(&siop->rxvt);
-  chVTResetI(&siop->txvt);
+    chVTResetI(&siop->rxvt);
+    chVTResetI(&siop->txvt);
+#endif
+  }
 #endif
   nvicClearPending(siop->irq);
   siop->latched    = 0U;
@@ -495,6 +678,34 @@ OSAL_IRQ_HANDLER(UM32_UART6_HANDLER) {
 }
 #endif
 
+#if UM32_SIO_USE_USART7 || defined(__DOXYGEN__)
+/**
+ * @brief   USART7 interrupt handler.
+ *
+ * @isr
+ */
+OSAL_IRQ_HANDLER(UM32_USART7_HANDLER) {
+
+  OSAL_IRQ_PROLOGUE();
+  sio_lld_serve_interrupt(&SIOD7);
+  OSAL_IRQ_EPILOGUE();
+}
+#endif
+
+#if UM32_SIO_USE_USART8 || defined(__DOXYGEN__)
+/**
+ * @brief   USART8 interrupt handler.
+ *
+ * @isr
+ */
+OSAL_IRQ_HANDLER(UM32_USART8_HANDLER) {
+
+  OSAL_IRQ_PROLOGUE();
+  sio_lld_serve_interrupt(&SIOD8);
+  OSAL_IRQ_EPILOGUE();
+}
+#endif
+
 /*===========================================================================*/
 /* Driver exported functions.                                                */
 /*===========================================================================*/
@@ -536,6 +747,16 @@ void sio_lld_init(void) {
             RCM_APB1CKENR_UART6EN, UM32_PCLK1,
             UM32_UART6_NUMBER, UM32_SIO_UART6_IRQ_PRIORITY);
 #endif
+#if UM32_SIO_USE_USART7
+  init_usart(&SIOD7, USART7, &RCM->APB0CKENR, &RCM->APB0RSTR,
+             RCM_APB0CKENR_USART7EN, UM32_PCLK0,
+             UM32_USART7_NUMBER, UM32_SIO_USART7_IRQ_PRIORITY);
+#endif
+#if UM32_SIO_USE_USART8
+  init_usart(&SIOD8, USART8, &RCM->APB2CKENR, &RCM->APB2RSTR,
+             RCM_APB2CKENR_USART8EN, UM32_PCLK2,
+             UM32_USART8_NUMBER, UM32_SIO_USART8_IRQ_PRIORITY);
+#endif
 }
 
 /**
@@ -550,10 +771,6 @@ void sio_lld_init(void) {
  */
 msg_t sio_lld_start(SIODriver *siop) {
   const SIOConfig *config;
-  uint32_t intdiv, frac;
-#if defined(__CHIBIOS_RT__)
-  uint32_t ticks, extra;
-#endif
   syssts_t sts;
 
   if (siop->config == NULL) {
@@ -561,40 +778,83 @@ msg_t sio_lld_start(SIODriver *siop) {
   }
   config = siop->config;
 
-  if (!um32_uart_calc_divisor(siop->clock, config->baud,
-                              config->lcr, config->mcr,
-                              &intdiv, &frac)) {
-    if (siop->state == SIO_READY) {
-      sio_lld_stop(siop);
-    }
-    return HAL_RET_CONFIG_ERROR;
-  }
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    uint32_t mr, brgr;
 
-#if defined(__CHIBIOS_RT__)
-  /* Four maximum-length frames (48 bit times) plus one tick for rounding.*/
-  ticks = OSAL_ST_FREQUENCY / config->baud;
-  extra = (((48U * (OSAL_ST_FREQUENCY % config->baud)) +
-            config->baud - 1U) / config->baud) + 1U;
-  if (ticks > (((uint32_t)TIME_MAX_INTERVAL - extra) / 48U)) {
-    if (siop->state == SIO_READY) {
-      sio_lld_stop(siop);
+    sts = osalSysGetStatusAndLockX();
+    *siop->ckenr |= siop->ckmask;
+    osalSysRestoreStatusX(sts);
+
+    if (!um32_usart_calc_config(siop->usart, siop->clock, config->baud,
+                                config->lcr, config->mcr, &mr, &brgr)) {
+      if (siop->state == SIO_READY) {
+        sio_lld_stop(siop);
+      }
+      else {
+        sts = osalSysGetStatusAndLockX();
+        *siop->ckenr &= ~siop->ckmask;
+        osalSysRestoreStatusX(sts);
+      }
+      return HAL_RET_CONFIG_ERROR;
     }
-    return HAL_RET_CONFIG_ERROR;
+
+    sts = osalSysGetStatusAndLockX();
+    reset_uart(siop);
+    um32_usart_setup_hw(siop->usart, mr, brgr, config->mcr);
+    set_irqs(siop);
+    nvicEnableVector(siop->irq, siop->prio);
+    osalSysRestoreStatusX(sts);
+
+    return HAL_RET_SUCCESS;
   }
-  ticks = (48U * ticks) + extra;
+#endif
+#if UM32_SIO_HAS_UART
+  {
+    uint32_t intdiv, frac;
+#if defined(__CHIBIOS_RT__)
+    uint32_t ticks, extra;
 #endif
 
-  sts = osalSysGetStatusAndLockX();
-  reset_uart(siop);
-  um32_uart_setup_hw(siop->uart, intdiv, frac, config->lcr, config->mcr);
-#if defined(__CHIBIOS_RT__)
-  siop->idle_delay = (sysinterval_t)ticks;
-#endif
-  set_irqs(siop);
-  nvicEnableVector(siop->irq, siop->prio);
-  osalSysRestoreStatusX(sts);
+    if (!um32_uart_calc_divisor(siop->clock, config->baud,
+                                config->lcr, config->mcr,
+                                &intdiv, &frac)) {
+      if (siop->state == SIO_READY) {
+        sio_lld_stop(siop);
+      }
+      return HAL_RET_CONFIG_ERROR;
+    }
 
-  return HAL_RET_SUCCESS;
+#if defined(__CHIBIOS_RT__)
+    /* Four maximum-length frames (48 bit times) plus one tick for rounding.*/
+    ticks = OSAL_ST_FREQUENCY / config->baud;
+    extra = (((48U * (OSAL_ST_FREQUENCY % config->baud)) +
+              config->baud - 1U) / config->baud) + 1U;
+    if (ticks > (((uint32_t)TIME_MAX_INTERVAL - extra) / 48U)) {
+      if (siop->state == SIO_READY) {
+        sio_lld_stop(siop);
+      }
+      return HAL_RET_CONFIG_ERROR;
+    }
+    ticks = (48U * ticks) + extra;
+#endif
+
+    sts = osalSysGetStatusAndLockX();
+    reset_uart(siop);
+    um32_uart_setup_hw(siop->uart, intdiv, frac, config->lcr, config->mcr);
+#if defined(__CHIBIOS_RT__)
+    siop->idle_delay = (sysinterval_t)ticks;
+#endif
+    set_irqs(siop);
+    nvicEnableVector(siop->irq, siop->prio);
+    osalSysRestoreStatusX(sts);
+
+    return HAL_RET_SUCCESS;
+  }
+#else
+  (void)config;
+  return HAL_RET_CONFIG_ERROR;
+#endif
 }
 
 /**
@@ -629,18 +889,25 @@ void sio_lld_update_enable_flags(SIODriver *siop) {
 
   sts = osalSysGetStatusAndLockX();
   siop->delivered &= siop->enabled;
-#if defined(__CHIBIOS_RT__)
-  if ((siop->enabled & SIO_EV_RXIDLE) == 0U) {
-    chVTResetI(&siop->rxvt);
-  }
-  else {
-    rx_track(siop, (uint8_t)siop->uart->RFL != siop->rxcount);
-  }
-#if SIO_USE_SYNCHRONIZATION == FALSE
-  if ((siop->enabled & SIO_EV_TXDONE) == 0U) {
-    chVTResetI(&siop->txvt);
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    (void)sample_status(siop, false);
   }
 #endif
+#if UM32_SIO_HAS_UART && defined(__CHIBIOS_RT__)
+  if (siop->uart != NULL) {
+    if ((siop->enabled & SIO_EV_RXIDLE) == 0U) {
+      chVTResetI(&siop->rxvt);
+    }
+    else {
+      rx_track(siop, (uint8_t)siop->uart->RFL != siop->rxcount);
+    }
+#if SIO_USE_SYNCHRONIZATION == FALSE
+    if ((siop->enabled & SIO_EV_TXDONE) == 0U) {
+      chVTResetI(&siop->txvt);
+    }
+#endif
+  }
 #endif
   set_irqs(siop);
   if (((siop->enabled & siop->latched & ~siop->delivered) != 0U) ||
@@ -684,9 +951,24 @@ bool sio_lld_is_rx_idle(SIODriver *siop) {
   volatile bool *idlep = &siop->rx_idle;
   uint8_t count = *countp;
   bool idle = *idlep;
-  uint8_t level = (uint8_t)siop->uart->RFL;
+  uint8_t level;
 
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    uint32_t csr = siop->usart->CSR;
+
+    level = ((csr & USART_CSR_RXRDY) != 0U) ? 1U : 0U;
+    return idle && ((csr & USART_CSR_OVRE) == 0U) &&
+           (level == count) && *idlep && (*countp == count);
+  }
+#endif
+#if UM32_SIO_HAS_UART
+  level = (uint8_t)siop->uart->RFL;
   return idle && (level == count) && *idlep && (*countp == count);
+#else
+  (void)level;
+  return false;
+#endif
 }
 
 /**
@@ -703,6 +985,20 @@ bool sio_lld_is_tx_ongoing(SIODriver *siop) {
   syssts_t sts = osalSysGetStatusAndLockX();
   bool ongoing;
 
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    ongoing = (sample_status(siop, true) & USART_CSR_TXEMPTY) == 0U;
+#if SIO_USE_SYNCHRONIZATION == TRUE
+    if (ongoing && siop->tx_pending &&
+        ((siop->usart->IMR & USART_IMR_TXEMPTY) == 0U)) {
+      siop->usart->IER = USART_IER_TXEMPTY;
+    }
+#endif
+    osalSysRestoreStatusX(sts);
+    return ongoing;
+  }
+#endif
+#if UM32_SIO_HAS_UART
   ongoing = (sample_status(siop, true) & UART_LSR_TEMT) == 0U;
 #if defined(__CHIBIOS_RT__) && (SIO_USE_SYNCHRONIZATION == TRUE)
   if (ongoing && siop->tx_pending &&
@@ -713,6 +1009,10 @@ bool sio_lld_is_tx_ongoing(SIODriver *siop) {
 #endif
   osalSysRestoreStatusX(sts);
   return ongoing;
+#else
+  osalSysRestoreStatusX(sts);
+  return false;
+#endif
 }
 
 /**
@@ -779,30 +1079,63 @@ sioevents_t sio_lld_get_and_clear_errors(SIODriver *siop) {
  */
 size_t sio_lld_read(SIODriver *siop, uint8_t *buffer, size_t n) {
   syssts_t sts = osalSysGetStatusAndLockX();
-  uint8_t count = (uint8_t)siop->uart->RFL;
   size_t rd = 0U;
 
-  while ((rd < n) && !sio_lld_is_rx_empty(siop)) {
-    (void)sample_status(siop, true);
-    buffer[rd++] = (uint8_t)siop->uart->RBR;
-  }
-  if (rd != 0U) {
-    uint8_t left = (uint8_t)siop->uart->RFL;
-    bool grew;
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    uint8_t count = ((siop->usart->CSR & USART_CSR_RXRDY) != 0U) ? 1U : 0U;
 
-    siop->rx_seen = false;
-    siop->delivered &= ~SIO_EV_RXNOTEMPY;
-    grew = (count != siop->rxcount) || ((rd + (size_t)left) != (size_t)count);
-    siop->rxcount = left;
-    rx_track(siop, grew);
-    set_irqs(siop);
+    while ((rd < n) && !sio_lld_is_rx_empty(siop)) {
+      (void)sample_status(siop, true);
+      buffer[rd++] = (uint8_t)(siop->usart->RHR & 0xFFU);
+    }
+    if (rd != 0U) {
+      uint8_t left = ((siop->usart->CSR & USART_CSR_RXRDY) != 0U) ? 1U : 0U;
+      bool grew;
+
+      siop->rx_seen = false;
+      siop->delivered &= ~SIO_EV_RXNOTEMPY;
+      grew = (count != siop->rxcount) || ((rd + (size_t)left) != (size_t)count);
+      siop->rxcount = left;
+      if (grew) {
+        rx_end_idle(siop);
+      }
+      set_irqs(siop);
+    }
+    osalSysRestoreStatusX(sts);
+    return rd;
   }
+#endif
+#if UM32_SIO_HAS_UART
+  {
+    uint8_t count = (uint8_t)siop->uart->RFL;
+
+    while ((rd < n) && !sio_lld_is_rx_empty(siop)) {
+      (void)sample_status(siop, true);
+      buffer[rd++] = (uint8_t)siop->uart->RBR;
+    }
+    if (rd != 0U) {
+      uint8_t left = (uint8_t)siop->uart->RFL;
+      bool grew;
+
+      siop->rx_seen = false;
+      siop->delivered &= ~SIO_EV_RXNOTEMPY;
+      grew = (count != siop->rxcount) || ((rd + (size_t)left) != (size_t)count);
+      siop->rxcount = left;
+      rx_track(siop, grew);
+      set_irqs(siop);
+    }
+  }
+#else
+  (void)buffer;
+  (void)n;
+#endif
   osalSysRestoreStatusX(sts);
   return rd;
 }
 
 /**
- * @brief   Writes data into the TX FIFO.
+ * @brief   Writes data into the TX FIFO / holding register.
  *
  * @param[in] siop      pointer to the @p SIODriver object
  * @param[in] buffer    pointer to the buffer of frames to be written
@@ -815,6 +1148,23 @@ size_t sio_lld_write(SIODriver *siop, const uint8_t *buffer, size_t n) {
   syssts_t sts = osalSysGetStatusAndLockX();
   size_t wr = 0U;
 
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    while ((wr < n) && !sio_lld_is_tx_full(siop)) {
+      siop->usart->THR = (uint32_t)buffer[wr++];
+    }
+    if (wr != 0U) {
+      siop->tx_pending = true;
+      siop->latched &= ~SIO_EV_TXDONE;
+      siop->wakeups &= ~SIO_EV_TXDONE;
+      siop->delivered &= ~(SIO_EV_TXNOTFULL | SIO_EV_TXDONE);
+      set_irqs(siop);
+    }
+    osalSysRestoreStatusX(sts);
+    return wr;
+  }
+#endif
+#if UM32_SIO_HAS_UART
   while ((wr < n) && !sio_lld_is_tx_full(siop)) {
     siop->uart->THR = (uint32_t)buffer[wr++];
   }
@@ -828,6 +1178,10 @@ size_t sio_lld_write(SIODriver *siop, const uint8_t *buffer, size_t n) {
     siop->delivered &= ~(SIO_EV_TXNOTFULL | SIO_EV_TXDONE);
     set_irqs(siop);
   }
+#else
+  (void)buffer;
+  (void)n;
+#endif
   osalSysRestoreStatusX(sts);
   return wr;
 }
@@ -891,52 +1245,95 @@ msg_t sio_lld_control(SIODriver *siop, unsigned int operation, void *arg) {
  */
 void sio_lld_serve_interrupt(SIODriver *siop) {
   sioevents_t events, wakeups;
-  uint32_t iir, lsr;
   bool rx_errors;
 
   osalSysLockFromISR();
 
   if (siop->state != SIO_READY) {
-    siop->uart->IER = 0U;
-    (void)siop->uart->USR;
+#if UM32_SIO_HAS_USART
+    if (siop->usart != NULL) {
+      siop->usart->IDR = 0xFFFFFFFFUL;
+    }
+#endif
+#if UM32_SIO_HAS_UART
+    if (siop->uart != NULL) {
+      siop->uart->IER = 0U;
+      (void)siop->uart->USR;
 #if defined(__CHIBIOS_RT__)
-    chVTResetI(&siop->rxvt);
-    chVTResetI(&siop->txvt);
+      chVTResetI(&siop->rxvt);
+      chVTResetI(&siop->txvt);
+#endif
+    }
 #endif
     siop->wakeups = 0U;
     osalSysUnlockFromISR();
     return;
   }
 
-  /* Acknowledge IIR (and USR if DesignWare raised busy-detect IID 0x07).*/
-  iir = siop->uart->IIR;
-  if ((iir & UART_IIR_IID) == UM32_UART_IIR_IID_BUSY) {
-    (void)siop->uart->USR;
-  }
+#if UM32_SIO_HAS_USART
+  if (siop->usart != NULL) {
+    uint32_t csr = sample_status(siop, false);
 
-  lsr = sample_status(siop, false);
-  wakeups = siop->wakeups;
-  siop->wakeups = 0U;
-  events = siop->latched;
-  if (((lsr & UART_LSR_DR) != 0U) || !sio_lld_is_rx_empty(siop)) {
-    bool grew = (uint8_t)siop->uart->RFL != siop->rxcount;
+    wakeups = siop->wakeups;
+    siop->wakeups = 0U;
+    events = siop->latched;
+    if ((csr & USART_CSR_RXRDY) != 0U) {
+      bool grew = (siop->rxcount == 0U);
 
-    rx_track(siop, grew);
-    if (grew) {
-      wakeups &= ~SIO_EV_RXIDLE;
+      if (grew && ((csr & USART_CSR_TIMEOUT) == 0U)) {
+        rx_end_idle(siop);
+        siop->rxcount = 1U;
+        wakeups &= ~SIO_EV_RXIDLE;
+      }
+      siop->rx_seen = true;
+      events = siop->latched | SIO_EV_RXNOTEMPY;
     }
-    siop->rx_seen = true;
-    events = siop->latched | SIO_EV_RXNOTEMPY;
+    wakeups |= siop->latched & waited_events(siop);
+    if ((csr & USART_CSR_TXRDY) != 0U) {
+      events |= SIO_EV_TXNOTFULL;
+    }
   }
-  wakeups |= siop->latched & waited_events(siop);
-  if ((lsr & UART_LSR_THRE) != 0U) {
-    events |= SIO_EV_TXNOTFULL;
+  else
+#endif
+  {
+#if UM32_SIO_HAS_UART
+    uint32_t iir, lsr;
+
+    /* Acknowledge IIR (and USR if DesignWare raised busy-detect IID 0x07).*/
+    iir = siop->uart->IIR;
+    if ((iir & UART_IIR_IID) == UM32_UART_IIR_IID_BUSY) {
+      (void)siop->uart->USR;
+    }
+
+    lsr = sample_status(siop, false);
+    wakeups = siop->wakeups;
+    siop->wakeups = 0U;
+    events = siop->latched;
+    if (((lsr & UART_LSR_DR) != 0U) || !sio_lld_is_rx_empty(siop)) {
+      bool grew = (uint8_t)siop->uart->RFL != siop->rxcount;
+
+      rx_track(siop, grew);
+      if (grew) {
+        wakeups &= ~SIO_EV_RXIDLE;
+      }
+      siop->rx_seen = true;
+      events = siop->latched | SIO_EV_RXNOTEMPY;
+    }
+    wakeups |= siop->latched & waited_events(siop);
+    if ((lsr & UART_LSR_THRE) != 0U) {
+      events |= SIO_EV_TXNOTFULL;
 #if defined(__CHIBIOS_RT__)
-    if (needs_tx_check(siop)) {
-      chVTSetI(&siop->txvt, 1U, tx_check, siop);
+      if (needs_tx_check(siop)) {
+        chVTSetI(&siop->txvt, 1U, tx_check, siop);
+      }
+#endif
     }
+#else
+    events = 0U;
+    wakeups = 0U;
 #endif
   }
+
   rx_errors = ((events | wakeups) & RX_ERRORS) != 0U;
   events &= siop->enabled & ~siop->delivered;
   siop->delivered |= siop->cb != NULL ? events
