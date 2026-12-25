@@ -426,6 +426,7 @@
 #error "UM32_PLL0CLK cannot derive a valid USB/SDIO prescaler (1..8)"
 #endif
 #define UM32_USBCLK                         (UM32_PLL0CLK / UM32_USB_DIV)
+#define UM32_SDIOCLK                        UM32_USBCLK
 
 /**
  * @brief   Flash wait states and EFC_TIME register value.

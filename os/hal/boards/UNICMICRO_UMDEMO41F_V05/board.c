@@ -76,3 +76,23 @@ void boardInit(void) {
   palSetLineMode(LINE_UART1_RX,
                  PAL_MODE_ALTERNATE(7U) | PAL_UM32_PUPDR_PULLUP);
 }
+
+#if HAL_USE_SDC || defined(__DOXYGEN__)
+/**
+ * @brief   SDC card detection.
+ */
+bool sdc_lld_is_card_inserted(SDCDriver *sdcp) {
+
+  (void)sdcp;
+  return true;
+}
+
+/**
+ * @brief   SDC card write protection detection.
+ */
+bool sdc_lld_is_write_protected(SDCDriver *sdcp) {
+
+  (void)sdcp;
+  return false;
+}
+#endif /* HAL_USE_SDC */

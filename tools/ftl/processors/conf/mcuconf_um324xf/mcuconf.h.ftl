@@ -148,6 +148,17 @@
 #define UM32_PWM_USE_TIM14                  ${doc.UM32_PWM_USE_TIM14!"FALSE"}
 
 /*
+ * SDC driver system settings.
+ */
+#define UM32_SDC_USE_SDIO1                  ${doc.UM32_SDC_USE_SDIO1!"FALSE"}
+#define UM32_SDC_UNALIGNED_SUPPORT          ${doc.UM32_SDC_UNALIGNED_SUPPORT!"TRUE"}
+#define UM32_SDC_READ_TIMEOUT_MS            ${doc.UM32_SDC_READ_TIMEOUT_MS!"1000"}
+#define UM32_SDC_WRITE_TIMEOUT_MS           ${doc.UM32_SDC_WRITE_TIMEOUT_MS!"2500"}
+#define UM32_SDC_CLOCK_DELAY_MS             ${doc.UM32_SDC_CLOCK_DELAY_MS!"10"}
+#define UM32_SDC_PWRSAV                     ${doc.UM32_SDC_PWRSAV!"TRUE"}
+#define UM32_SDC_IRQ_PRIORITY               ${doc.UM32_SDC_IRQ_PRIORITY!"9"}
+
+/*
  * SIO driver system settings.
  */
 #define UM32_SIO_USE_UART1                  ${doc.UM32_SIO_USE_UART1!"FALSE"}
