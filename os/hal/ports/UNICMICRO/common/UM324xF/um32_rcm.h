@@ -260,6 +260,10 @@
 #define rcmDisableADC2()            rcmDisablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_ADC2EN)
 #define rcmResetADC2()              rcmResetPeripheral(&RCM->APB2RSTR, RCM_APB2RSTR_ADC2RST)
 
+#define rcmEnableDAC()              rcmEnablePeripheral(&RCM->APB1CKENR, RCM_APB1CKENR_DACEN)
+#define rcmDisableDAC()             rcmDisablePeripheral(&RCM->APB1CKENR, RCM_APB1CKENR_DACEN)
+#define rcmResetDAC()               rcmResetPeripheral(&RCM->APB1RSTR, RCM_APB1RSTR_DACRST)
+
 #define rcmEnableCAN1()             rcmEnablePeripheral(&RCM->APB3CKENR, RCM_APB3CKENR_CAN1EN)
 #define rcmDisableCAN1()            rcmDisablePeripheral(&RCM->APB3CKENR, RCM_APB3CKENR_CAN1EN)
 #define rcmResetCAN1()              rcmResetPeripheral(&RCM->APB3RSTR, RCM_APB3RSTR_CAN1RST)

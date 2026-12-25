@@ -84,6 +84,18 @@
 #define UM32_ADC_ADC2_IRQ_PRIORITY          ${doc.UM32_ADC_ADC2_IRQ_PRIORITY!"5"}
 
 /*
+ * DAC driver system settings.
+ */
+#define UM32_DAC_DUAL_MODE                  ${doc.UM32_DAC_DUAL_MODE!"FALSE"}
+#define UM32_DAC_USE_DAC1_CH1               ${doc.UM32_DAC_USE_DAC1_CH1!"FALSE"}
+#define UM32_DAC_USE_DAC1_CH2               ${doc.UM32_DAC_USE_DAC1_CH2!"FALSE"}
+#define UM32_DAC_IRQ_PRIORITY               ${doc.UM32_DAC_IRQ_PRIORITY!"10"}
+#define UM32_DAC_DAC1_CH1_DMA_PRIORITY      ${doc.UM32_DAC_DAC1_CH1_DMA_PRIORITY!"2"}
+#define UM32_DAC_DAC1_CH2_DMA_PRIORITY      ${doc.UM32_DAC_DAC1_CH2_DMA_PRIORITY!"2"}
+#define UM32_DAC_DAC1_CH1_DMA_IRQ_PRIORITY  ${doc.UM32_DAC_DAC1_CH1_DMA_IRQ_PRIORITY!"10"}
+#define UM32_DAC_DAC1_CH2_DMA_IRQ_PRIORITY  ${doc.UM32_DAC_DAC1_CH2_DMA_IRQ_PRIORITY!"10"}
+
+/*
  * EFL driver system settings.
  */
 #define UM32_EFL_USE_EFC1                   ${doc.UM32_EFL_USE_EFC1!"FALSE"}

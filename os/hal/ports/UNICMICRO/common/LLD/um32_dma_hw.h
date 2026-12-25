@@ -69,7 +69,7 @@
  * @return              Unique stream identifier (0..15).
  */
 #define UM32_DMA_STREAM_ID(dma, ch)                                         \
-  ((((uint32_t)(dma) - 1U) * UM32_DMA_CHANNELS) + (uint32_t)(ch))
+  ((((dma) - 1U) * UM32_DMA_CHANNELS) + (ch))
 
 /**
  * @brief   Returns the allocation bitmask of a DMA stream.
@@ -80,22 +80,22 @@
 /**
  * @brief   Checks whether a DMA priority is within the hardware 0..7 range.
  */
-#define UM32_DMA_IS_VALID_PRIORITY(prio)    ((uint32_t)(prio) <= 7U)
+#define UM32_DMA_IS_VALID_PRIORITY(prio)                                    \
+  (((prio) >= 0U) && ((prio) <= 7U))
 
 /**
  * @brief   Checks whether a stream identifier is valid for DMA1.
  */
 #define UM32_DMA_IS_VALID_DMA1_STREAM(id)                                   \
-  (((uint32_t)(id) < UM32_DMA_CHANNELS) ||                                  \
-   ((uint32_t)(id) == UM32_DMA_STREAM_ID_ANY_DMA1))
+  ((((id) >= 0U) && ((id) < UM32_DMA_CHANNELS)) ||                          \
+   ((id) == UM32_DMA_STREAM_ID_ANY_DMA1))
 
 /**
  * @brief   Checks whether a stream identifier is valid for DMA2.
  */
 #define UM32_DMA_IS_VALID_DMA2_STREAM(id)                                   \
-  ((((uint32_t)(id) >= UM32_DMA_CHANNELS) &&                                \
-    ((uint32_t)(id) < UM32_DMA_STREAMS)) ||                                 \
-   ((uint32_t)(id) == UM32_DMA_STREAM_ID_ANY_DMA2))
+  ((((id) >= UM32_DMA_CHANNELS) && ((id) < UM32_DMA_STREAMS)) ||            \
+   ((id) == UM32_DMA_STREAM_ID_ANY_DMA2))
 
 /**
  * @name    Flags passed to DMA ISR callbacks
