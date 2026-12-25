@@ -175,4 +175,11 @@
 #define UM32_ST_IRQ_PRIORITY                8
 #define UM32_ST_USE_TIMER                   2
 
+/*
+ * USB driver system settings.
+ */
+#define UM32_USB_USE_USB1                   FALSE
+#define UM32_USB_USB1_IRQ_PRIORITY          14
+#define UM32_USB_HOST_WAKEUP_DURATION       2
+
 #endif /* MCUCONF_H */

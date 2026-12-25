@@ -36,6 +36,7 @@ include $(CHIBIOS)/os/hal/ports/UNICMICRO/LLD/I2Cv1/driver.mk
 include $(CHIBIOS)/os/hal/ports/UNICMICRO/LLD/SPIv1/driver.mk
 include $(CHIBIOS)/os/hal/ports/UNICMICRO/LLD/TIMv1/driver.mk
 include $(CHIBIOS)/os/hal/ports/UNICMICRO/LLD/UARTv1/driver.mk
+include $(CHIBIOS)/os/hal/ports/UNICMICRO/LLD/USBv1/driver.mk
 
 # Shared variables
 ALLCSRC += $(PLATFORMSRC)
