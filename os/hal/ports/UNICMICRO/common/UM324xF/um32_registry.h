@@ -157,6 +157,10 @@
 #define UM32_HAS_I2C2                       TRUE
 #define UM32_HAS_I2C3                       TRUE
 
+/* I2S attributes.*/
+#define UM32_HAS_I2S1                       TRUE
+#define UM32_HAS_I2S2                       TRUE
+
 /* CAN attributes.*/
 #define UM32_HAS_CAN1                       TRUE
 #define UM32_HAS_CAN2                       TRUE

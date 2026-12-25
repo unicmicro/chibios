@@ -282,6 +282,14 @@
 #define rcmDisableI2C3()            rcmDisablePeripheral(&RCM->APB1CKENR, RCM_APB1CKENR_I2C3EN)
 #define rcmResetI2C3()              rcmResetPeripheral(&RCM->APB1RSTR, RCM_APB1RSTR_I2C3RST)
 
+#define rcmEnableI2S1()             rcmEnablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_I2S1EN)
+#define rcmDisableI2S1()            rcmDisablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_I2S1EN)
+#define rcmResetI2S1()              rcmResetPeripheral(&RCM->APB2RSTR, RCM_APB2RSTR_I2S1RST)
+
+#define rcmEnableI2S2()             rcmEnablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_I2S2EN)
+#define rcmDisableI2S2()            rcmDisablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_I2S2EN)
+#define rcmResetI2S2()              rcmResetPeripheral(&RCM->APB2RSTR, RCM_APB2RSTR_I2S2RST)
+
 #define rcmEnableADC1()             rcmEnablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_ADC1EN)
 #define rcmDisableADC1()            rcmDisablePeripheral(&RCM->APB2CKENR, RCM_APB2CKENR_ADC1EN)
 #define rcmResetADC1()              rcmResetPeripheral(&RCM->APB2RSTR, RCM_APB2RSTR_ADC1RST)

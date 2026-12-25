@@ -188,6 +188,11 @@
 #define UM32_DMA1_REQ_I2C2_RX_ALT           3U
 #define UM32_DMA1_REQ_I2C3_RX               2U
 #define UM32_DMA1_REQ_I2C3_TX               4U
+#define UM32_DMA1_REQ_I2S1_RX               3U
+#define UM32_DMA1_REQ_I2S1_TX               4U
+#define UM32_DMA1_REQ_I2S2_RX               0U
+#define UM32_DMA1_REQ_I2S2_RX_ALT           2U
+#define UM32_DMA1_REQ_I2S2_TX               5U
 #define UM32_DMA1_REQ_UART2_RX              5U
 #define UM32_DMA1_REQ_UART2_TX              6U
 #define UM32_DMA1_REQ_UART3_RX              1U

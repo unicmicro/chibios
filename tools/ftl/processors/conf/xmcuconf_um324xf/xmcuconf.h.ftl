@@ -141,6 +141,14 @@
 #define UM32_I2C_I2C3_IRQ_PRIORITY          ${doc.UM32_I2C_I2C3_IRQ_PRIORITY!"10"}
 
 /*
+ * I2S driver system settings.
+ */
+#define UM32_I2S_USE_I2S1                   ${doc.UM32_I2S_USE_I2S1!"FALSE"}
+#define UM32_I2S_USE_I2S2                   ${doc.UM32_I2S_USE_I2S2!"FALSE"}
+#define UM32_I2S_I2S1_IRQ_PRIORITY          ${doc.UM32_I2S_I2S1_IRQ_PRIORITY!"10"}
+#define UM32_I2S_I2S2_IRQ_PRIORITY          ${doc.UM32_I2S_I2S2_IRQ_PRIORITY!"10"}
+
+/*
  * ICU driver system settings.
  */
 #define UM32_ICU_USE_TIM1                   ${doc.UM32_ICU_USE_TIM1!"FALSE"}
