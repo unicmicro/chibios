@@ -76,6 +76,15 @@
 #define UM32_ADC_ADC2_IRQ_PRIORITY          5
 
 /*
+ * CAN driver system settings.
+ */
+#define UM32_CAN_USE_CAN1                   FALSE
+#define UM32_CAN_USE_CAN2                   FALSE
+#define UM32_CAN_REPORT_ALL_ERRORS          FALSE
+#define UM32_CAN_CAN1_IRQ_PRIORITY          11
+#define UM32_CAN_CAN2_IRQ_PRIORITY          11
+
+/*
  * DAC driver system settings.
  */
 #define UM32_DAC_DUAL_MODE                  FALSE
