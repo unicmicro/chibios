@@ -195,6 +195,11 @@
 #define UM32_ST_USE_TIMER                   ${doc.UM32_ST_USE_TIMER!"2"}
 
 /*
+ * TRNG driver system settings.
+ */
+#define UM32_TRNG_USE_RNG1                  ${doc.UM32_TRNG_USE_RNG1!"FALSE"}
+
+/*
  * USB driver system settings.
  */
 #define UM32_USB_USE_USB1                   ${doc.UM32_USB_USE_USB1!"FALSE"}
