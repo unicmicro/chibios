@@ -103,6 +103,23 @@
 #define pmuEnableLPUART()           pmuEnablePeripheral(PMU_FCCR_LPUARTEN)
 #define pmuDisableLPUART()          pmuDisablePeripheral(PMU_FCCR_LPUARTEN)
 #define pmuResetLPUART()            pmuResetPeripheral(PMU_FRCR_LPUARTRST)
+
+#define pmuEnableRTC()                                                      \
+  do {                                                                      \
+    bool was_unlocked = ((PMU->CPR & PMU_CPR_CONFIGEN) != 0U);              \
+    PMU->CPR = UM32_PMU_UNLOCK_KEY;                                         \
+    PMU->FCCR |= PMU_FCCR_RTCEN;                                            \
+    (void)PMU->FCCR;                                                        \
+    PMU->FRCR &= ~PMU_FRCR_RTCRST;                                          \
+    (void)PMU->FRCR;                                                        \
+    PMU->SASR |= PMU_SASR_BAT_SEL;                                          \
+    (void)PMU->SASR;                                                        \
+    if (!was_unlocked) {                                                    \
+      PMU->CPR = UM32_PMU_LOCK_KEY;                                         \
+    }                                                                       \
+  } while (false)
+
+#define pmuDisableRTC()             pmuDisablePeripheral(PMU_FCCR_RTCEN)
 /** @} */
 
 /**

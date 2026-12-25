@@ -173,6 +173,14 @@
 #define UM32_PWM_USE_TIM14                  ${doc.UM32_PWM_USE_TIM14!"FALSE"}
 
 /*
+ * RTC driver system settings.
+ */
+#define UM32_RTC_USE_XTL                    ${doc.UM32_RTC_USE_XTL!"FALSE"}
+#define UM32_RTC_TRIM_INIT                  ${doc.UM32_RTC_TRIM_INIT!"0U"}
+#define UM32_RTC_TAMPCTRL_INIT              ${doc.UM32_RTC_TAMPCTRL_INIT!"0x00000030U"}
+#define UM32_RTC_IRQ_PRIORITY               ${doc.UM32_RTC_IRQ_PRIORITY!"14"}
+
+/*
  * SDC driver system settings.
  */
 #define UM32_SDC_USE_SDIO1                  ${doc.UM32_SDC_USE_SDIO1!"FALSE"}
