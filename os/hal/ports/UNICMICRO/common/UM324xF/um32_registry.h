@@ -41,6 +41,12 @@
  */
 
 /* GPIO attributes.*/
+#define UM32_HAS_EFC                        TRUE
+#define UM32_FLASH_BASE                     FLASH_ALIAS_BASE
+#define UM32_FLASH_SECTOR_SIZE              0x00002000U
+#define UM32_FLASH_SECTORS_COUNT            64U
+#define UM32_FLASH_LINE_SIZE                4U
+
 #define UM32_HAS_GPIOA                      TRUE
 #define UM32_HAS_GPIOB                      TRUE
 #define UM32_HAS_GPIOC                      TRUE

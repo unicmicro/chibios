@@ -74,6 +74,12 @@
 #define UM32_ADC_ADC2_IRQ_PRIORITY          5
 
 /*
+ * EFL driver system settings.
+ */
+#define UM32_EFL_USE_EFC1                   FALSE
+#define UM32_FLASH_WAIT_TIME_MS             10
+
+/*
  * GPT driver system settings.
  */
 #define UM32_GPT_USE_TIM1                   FALSE
