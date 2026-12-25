@@ -184,6 +184,7 @@
 #define UM32_SIO_USE_UART6                  FALSE
 #define UM32_SIO_USE_USART7                 FALSE
 #define UM32_SIO_USE_USART8                 FALSE
+#define UM32_SIO_USE_LPUART1                FALSE
 #define UM32_SIO_UART1_IRQ_PRIORITY         12
 #define UM32_SIO_UART2_IRQ_PRIORITY         12
 #define UM32_SIO_UART3_IRQ_PRIORITY         12
@@ -192,6 +193,7 @@
 #define UM32_SIO_UART6_IRQ_PRIORITY         12
 #define UM32_SIO_USART7_IRQ_PRIORITY        12
 #define UM32_SIO_USART8_IRQ_PRIORITY        12
+#define UM32_SIO_LPUART1_IRQ_PRIORITY       12
 
 /*
  * SPI driver system settings.

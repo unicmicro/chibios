@@ -176,6 +176,28 @@
 #define UM32_SDC_IRQ_PRIORITY               9
 
 /*
+ * SERIAL driver system settings.
+ */
+#define UM32_SERIAL_USE_UART1               FALSE
+#define UM32_SERIAL_USE_UART2               FALSE
+#define UM32_SERIAL_USE_UART3               FALSE
+#define UM32_SERIAL_USE_UART4               FALSE
+#define UM32_SERIAL_USE_UART5               FALSE
+#define UM32_SERIAL_USE_UART6               FALSE
+#define UM32_SERIAL_USE_USART7              FALSE
+#define UM32_SERIAL_USE_USART8              FALSE
+#define UM32_SERIAL_USE_LPUART1             FALSE
+#define UM32_SERIAL_UART1_PRIORITY          12
+#define UM32_SERIAL_UART2_PRIORITY          12
+#define UM32_SERIAL_UART3_PRIORITY          12
+#define UM32_SERIAL_UART4_PRIORITY          12
+#define UM32_SERIAL_UART5_PRIORITY          12
+#define UM32_SERIAL_UART6_PRIORITY          12
+#define UM32_SERIAL_USART7_PRIORITY         12
+#define UM32_SERIAL_USART8_PRIORITY         12
+#define UM32_SERIAL_LPUART1_PRIORITY        12
+
+/*
  * SIO driver system settings.
  */
 #define UM32_SIO_USE_UART1                  TRUE
@@ -186,6 +208,7 @@
 #define UM32_SIO_USE_UART6                  FALSE
 #define UM32_SIO_USE_USART7                 FALSE
 #define UM32_SIO_USE_USART8                 FALSE
+#define UM32_SIO_USE_LPUART1                FALSE
 #define UM32_SIO_UART1_IRQ_PRIORITY         12
 #define UM32_SIO_UART2_IRQ_PRIORITY         12
 #define UM32_SIO_UART3_IRQ_PRIORITY         12
@@ -194,6 +217,7 @@
 #define UM32_SIO_UART6_IRQ_PRIORITY         12
 #define UM32_SIO_USART7_IRQ_PRIORITY        12
 #define UM32_SIO_USART8_IRQ_PRIORITY        12
+#define UM32_SIO_LPUART1_IRQ_PRIORITY       12
 
 /*
  * SPI driver system settings.
@@ -217,6 +241,26 @@
  * TRNG driver system settings.
  */
 #define UM32_TRNG_USE_RNG1                  FALSE
+
+/*
+ * UART driver system settings.
+ */
+#define UM32_UART_USE_UART1                 FALSE
+#define UM32_UART_USE_UART2                 FALSE
+#define UM32_UART_USE_UART3                 FALSE
+#define UM32_UART_USE_UART4                 FALSE
+#define UM32_UART_USE_UART5                 FALSE
+#define UM32_UART_USE_UART6                 FALSE
+#define UM32_UART_USE_USART7                FALSE
+#define UM32_UART_USE_USART8                FALSE
+#define UM32_UART_UART1_IRQ_PRIORITY        12
+#define UM32_UART_UART2_IRQ_PRIORITY        12
+#define UM32_UART_UART3_IRQ_PRIORITY        12
+#define UM32_UART_UART4_IRQ_PRIORITY        12
+#define UM32_UART_UART5_IRQ_PRIORITY        12
+#define UM32_UART_UART6_IRQ_PRIORITY        12
+#define UM32_UART_USART7_IRQ_PRIORITY       12
+#define UM32_UART_USART8_IRQ_PRIORITY       12
 
 /*
  * USB driver system settings.

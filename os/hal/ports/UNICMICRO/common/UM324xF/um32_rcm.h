@@ -99,6 +99,10 @@
 #define pmuEnableIWDT()             pmuEnablePeripheral(PMU_FCCR_IWDTEN)
 #define pmuDisableIWDT()            pmuDisablePeripheral(PMU_FCCR_IWDTEN)
 #define pmuResetIWDT()              pmuResetPeripheral(PMU_FRCR_IWDTRST)
+
+#define pmuEnableLPUART()           pmuEnablePeripheral(PMU_FCCR_LPUARTEN)
+#define pmuDisableLPUART()          pmuDisablePeripheral(PMU_FCCR_LPUARTEN)
+#define pmuResetLPUART()            pmuResetPeripheral(PMU_FRCR_LPUARTRST)
 /** @} */
 
 /**

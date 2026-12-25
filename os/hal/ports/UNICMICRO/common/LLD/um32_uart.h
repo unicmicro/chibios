@@ -16,7 +16,7 @@
 
 /**
  * @file    common/LLD/um32_uart.h
- * @brief   UM324xF UART1..6 and USART7..8 helpers shared by HAL and XHAL.
+ * @brief   UM324xF UART1..6, USART7..8 and LPUART1 helpers shared by HAL/XHAL.
  *
  * @addtogroup SIO
  * @{
@@ -51,9 +51,67 @@
 /** @} */
 
 /**
+ * @name    Classic HAL SerialConfig / UARTConfig CR1/CR2/CR3 compatibility bits
+ * @{
+ */
+#if !defined(USART_CR1_RE)
+#define USART_CR1_SBK                       (1U << 0U)
+#define USART_CR1_RWU                       (1U << 1U)
+#define USART_CR1_RE                        (1U << 2U)
+#define USART_CR1_TE                        (1U << 3U)
+#define USART_CR1_IDLEIE                    (1U << 4U)
+#define USART_CR1_RXNEIE                    (1U << 5U)
+#define USART_CR1_TCIE                      (1U << 6U)
+#define USART_CR1_TXEIE                     (1U << 7U)
+#define USART_CR1_PEIE                      (1U << 8U)
+#define USART_CR1_PS                        (1U << 9U)
+#define USART_CR1_PCE                       (1U << 10U)
+#define USART_CR1_WAKE                      (1U << 11U)
+#define USART_CR1_M                         (1U << 12U)
+#define USART_CR1_UE                        (1U << 13U)
+#define USART_CR1_OVER8                     (1U << 15U)
+
+#define USART_CR2_LBDIE                     (1U << 6U)
+#define USART_CR2_STOP                      (3U << 12U)
+#define USART_CR2_STOP1_BITS                (0U << 12U)
+#define USART_CR2_STOP0P5_BITS              (1U << 12U)
+#define USART_CR2_STOP2_BITS                (2U << 12U)
+#define USART_CR2_STOP1P5_BITS              (3U << 12U)
+#define USART_CR2_LINEN                     (1U << 14U)
+
+#define USART_CR3_EIE                       (1U << 0U)
+#define USART_CR3_IREN                      (1U << 1U)
+#define USART_CR3_IRLP                      (1U << 2U)
+#define USART_CR3_HDSEL                     (1U << 3U)
+#define USART_CR3_NACK                      (1U << 4U)
+#define USART_CR3_SCEN                      (1U << 5U)
+#define USART_CR3_DMAR                      (1U << 6U)
+#define USART_CR3_DMAT                      (1U << 7U)
+#define USART_CR3_RTSE                      (1U << 8U)
+#define USART_CR3_CTSE                      (1U << 9U)
+#define USART_CR3_CTSIE                     (1U << 10U)
+#define USART_CR3_ONEBIT                    (1U << 11U)
+#endif
+/** @} */
+
+/**
+ * @brief   DesignWare UART hardware FIFO depth in bytes.
+ */
+#define UM32_UART_FIFO_DEPTH                16U
+
+/**
  * @brief   DesignWare busy-detect interrupt ID in IIR[3:0].
  */
 #define UM32_UART_IIR_IID_BUSY              0x07U
+
+/**
+ * @brief   DesignWare IIR[3:0] interrupt IDs.
+ */
+#define UM32_UART_IIR_IID_NONE              0x01U
+#define UM32_UART_IIR_IID_THRE              0x02U
+#define UM32_UART_IIR_IID_RDA               0x04U
+#define UM32_UART_IIR_IID_RLS               0x06U
+#define UM32_UART_IIR_IID_CTI               0x0CU
 
 /**
  * @brief   Allowed MCR user configuration bits (auto RTS/CTS flow control).
@@ -83,9 +141,80 @@
                                              USART_CSR_FRAME |              \
                                              USART_CSR_RXBRK)
 
+/**
+ * @name    LPUART constants and bounded 32 kHz handshake budget
+ * @{
+ */
+#define UM32_LPUART_DEFAULT_BITRATE         9600U
+#define UM32_LPUART_EN_POLLS                0x00020000U
+#define UM32_LPUART_STA_IDLE                (LPUART_STA_TC | LPUART_STA_TXE)
+#define UM32_LPUART_STA_ERR_MASK            (LPUART_STA_RXOV |              \
+                                             LPUART_STA_FERR |              \
+                                             LPUART_STA_PERR)
+#define UM32_LPUART_STA_W1C_MASK            (LPUART_STA_START |             \
+                                             LPUART_STA_PERR  |             \
+                                             LPUART_STA_FERR  |             \
+                                             LPUART_STA_RXOV  |             \
+                                             LPUART_STA_MATCH)
+#define UM32_LPUART_IF_W1C_ALL              (LPUART_IF_RX_IF    |           \
+                                             LPUART_IF_RXNEG_IF |           \
+                                             LPUART_IF_TX_IF    |           \
+                                             LPUART_IF_TC_IF)
+/** @} */
+
 /*===========================================================================*/
 /* Driver inline functions.                                                  */
 /*===========================================================================*/
+
+/**
+ * @brief   Translates Classic HAL CR1/CR2/CR3 fields to LCR/MCR and RX mask.
+ *
+ * @param[in] cr1       CR1 word-length / parity flags
+ * @param[in] cr2       CR2 stop-bit flags
+ * @param[in] cr3       CR3 RTS/CTS flow-control flags
+ * @param[out] lcrp     computed LCR format bits
+ * @param[out] mcrp     computed MCR flow-control bits
+ * @param[out] rxmaskp  7-bit or 8-bit data mask
+ *
+ * @notapi
+ */
+static inline void um32_uart_cr_to_lcr(uint16_t cr1,
+                                       uint16_t cr2,
+                                       uint16_t cr3,
+                                       uint32_t *lcrp,
+                                       uint32_t *mcrp,
+                                       uint8_t *rxmaskp) {
+  uint32_t lcr;
+  uint32_t mcr = 0U;
+  uint8_t rxmask = 0xFFU;
+
+  if ((cr1 & USART_CR1_PCE) != 0U) {
+    if ((cr1 & USART_CR1_M) != 0U) {
+      lcr = UM32_UART_LCR_WL8;
+    }
+    else {
+      lcr = UM32_UART_LCR_WL7;
+      rxmask = 0x7FU;
+    }
+    lcr |= ((cr1 & USART_CR1_PS) != 0U) ? UM32_UART_LCR_PARITY_ODD
+                                        : UM32_UART_LCR_PARITY_EVEN;
+  }
+  else {
+    lcr = UM32_UART_LCR_WL8;
+  }
+
+  if ((cr2 & USART_CR2_STOP) == USART_CR2_STOP2_BITS) {
+    lcr |= UM32_UART_LCR_STOP2;
+  }
+
+  if ((cr3 & (USART_CR3_RTSE | USART_CR3_CTSE)) != 0U) {
+    mcr = UART_MCR_AFCE | UART_MCR_RTS;
+  }
+
+  *lcrp = lcr;
+  *mcrp = mcr;
+  *rxmaskp = rxmask;
+}
 
 /**
  * @brief   Computes and validates the 16x + 1/64 fractional baud divisor.
@@ -319,6 +448,190 @@ static inline void um32_usart_setup_hw(USART_TypeDef *u,
   }
   u->CR   = cr_en;
   (void)u->CSR;
+}
+
+/**
+ * @brief   Computes and validates LPUART1 BAUD, MODU and CON register values.
+ * @details Supports the six hardware-tabulated rates (300..9600 bit/s within
+ *          2.5%), 7 or 8 data bits, 1 or 2 stop bits, and none/even/odd
+ *          parity; rejects stick parity, 5/6-bit frames, and flow control.
+ *
+ * @param[in] baud      target baud rate in bit/s (300..9600)
+ * @param[in] lcr       LCR data/stop/parity bits
+ * @param[in] mcr       MCR flow-control bits (must be 0 on LPUART)
+ * @param[out] baudp    computed @p LPUART_BAUD code (0..5)
+ * @param[out] modup    computed @p LPUART_MODU 12-bit modulation word
+ * @param[out] conp     computed @p LPUART_CON format + RXEV=BYTE value
+ * @return              Validation status.
+ * @retval true         if the configuration is supported by LPUART.
+ * @retval false        if the configuration cannot be applied.
+ *
+ * @notapi
+ */
+static inline bool um32_lpuart_calc_config(uint32_t baud,
+                                           uint32_t lcr,
+                                           uint32_t mcr,
+                                           uint32_t *baudp,
+                                           uint32_t *modup,
+                                           uint32_t *conp) {
+  static const uint16_t rates[6] = {9600U, 4800U, 2400U, 1200U, 600U, 300U};
+  static const uint16_t mctls[6] = {
+    0x952U, 0xEFBU, 0x6DBU, 0x492U, 0x6D6U, 0x842U
+  };
+  uint32_t code = 6U;
+  uint32_t con = LPUART_CON_RXEV_0;
+  uint32_t dls;
+  uint32_t i;
+
+  if ((baud == 0U) || (lcr > 0x3FU) || ((lcr & UM32_UART_LCR_SP) != 0U) ||
+      (mcr != 0U)) {
+    return false;
+  }
+
+  for (i = 0U; i < 6U; i++) {
+    uint32_t nom = (uint32_t)rates[i];
+    uint32_t diff = (baud > nom) ? (baud - nom) : (nom - baud);
+
+    if ((diff * 40U) <= nom) {
+      code = i;
+      break;
+    }
+  }
+  if (code >= 6U) {
+    return false;
+  }
+
+  dls = lcr & UART_LCR_DLS;
+  if (dls == UM32_UART_LCR_WL7) {
+    con |= LPUART_CON_DL;
+  }
+  else if (dls != UM32_UART_LCR_WL8) {
+    return false;
+  }
+
+  if ((lcr & UART_LCR_STOP) != 0U) {
+    con |= LPUART_CON_SL;
+  }
+
+  if ((lcr & UART_LCR_PEN) != 0U) {
+    con |= LPUART_CON_PAREN;
+    if ((lcr & UART_LCR_EPS) == 0U) {
+      con |= LPUART_CON_PTYP;
+    }
+  }
+
+  *baudp = code;
+  *modup = (uint32_t)mctls[code];
+  *conp  = con;
+  return true;
+}
+
+/**
+ * @brief   Polls @p LPUART_EN until its 32 kHz synchronized state matches.
+ *
+ * @param[in] lpu       pointer to the @p LPUART_TypeDef register block
+ * @param[in] target    expected @p LPUART_EN_RXEN / @p LPUART_EN_TXEN value
+ * @return              @p true if the 32 kHz handshake completed.
+ *
+ * @notapi
+ */
+static inline bool um32_lpuart_wait_en(const LPUART_TypeDef *lpu,
+                                       uint32_t target) {
+  uint32_t polls = UM32_LPUART_EN_POLLS;
+  uint32_t mask = LPUART_EN_RXEN | LPUART_EN_TXEN;
+
+  while ((lpu->EN & mask) != (target & mask)) {
+    if (polls == 0U) {
+      return false;
+    }
+    polls--;
+  }
+
+  return true;
+}
+
+/**
+ * @brief   Programs and enables LPUART1 (TX + RX) with 32 kHz read-back sync.
+ *
+ * @param[in] lpu       pointer to the @p LPUART_TypeDef register block
+ * @param[in] baud_code @p LPUART_BAUD code (0..5)
+ * @param[in] modu      @p LPUART_MODU 12-bit modulation word
+ * @param[in] con       @p LPUART_CON frame format and @p RXEV bits
+ * @return              @p true if 32 kHz enable read-back succeeded.
+ *
+ * @notapi
+ */
+static inline bool um32_lpuart_setup_hw(LPUART_TypeDef *lpu,
+                                        uint32_t baud_code,
+                                        uint32_t modu,
+                                        uint32_t con) {
+
+  lpu->CON &= ~(LPUART_CON_RXIE | LPUART_CON_ERRIE |
+                LPUART_CON_TXIE | LPUART_CON_TCIE);
+  lpu->EN = 0U;
+  if (!um32_lpuart_wait_en(lpu, 0U)) {
+    return false;
+  }
+
+  lpu->BAUD = baud_code & LPUART_BAUD_BAUD_Msk;
+  lpu->MODU = modu & LPUART_MODU_MCTL_Msk;
+  lpu->CON  = con;
+  (void)lpu->RXD;
+  lpu->STA  = UM32_LPUART_STA_W1C_MASK;
+  lpu->IF   = LPUART_IF_RX_IF | LPUART_IF_RXNEG_IF | LPUART_IF_TC_IF;
+
+  lpu->EN = LPUART_EN_RXEN | LPUART_EN_TXEN;
+  return um32_lpuart_wait_en(lpu, LPUART_EN_RXEN | LPUART_EN_TXEN);
+}
+
+/**
+ * @brief   Masks LPUART interrupts and disables RX/TX with bounded read-back.
+ *
+ * @param[in] lpu       pointer to the @p LPUART_TypeDef register block
+ *
+ * @notapi
+ */
+static inline void um32_lpuart_stop_hw(LPUART_TypeDef *lpu) {
+
+  lpu->CON &= ~(LPUART_CON_RXIE | LPUART_CON_ERRIE |
+                LPUART_CON_TXIE | LPUART_CON_TCIE);
+  lpu->EN = 0U;
+  (void)um32_lpuart_wait_en(lpu, 0U);
+  lpu->STA = UM32_LPUART_STA_W1C_MASK;
+  lpu->IF  = LPUART_IF_RX_IF | LPUART_IF_RXNEG_IF | LPUART_IF_TC_IF;
+}
+
+/**
+ * @brief   Computes the 48-bit-period RX-idle timeout in system timer ticks.
+ *
+ * @param[in]  st_freq      system tick frequency in Hz
+ * @param[in]  max_interval maximum allowed tick interval
+ * @param[in]  baud         active bit rate
+ * @param[out] ticksp       computed tick count
+ * @return                  Validation status.
+ * @retval true             if @p *ticksp fits in @p max_interval.
+ * @retval false            if @p baud is zero or @p *ticksp overflows.
+ *
+ * @notapi
+ */
+static inline bool um32_uart_calc_idle_ticks(uint32_t st_freq,
+                                             uint32_t max_interval,
+                                             uint32_t baud,
+                                             uint32_t *ticksp) {
+  uint32_t ticks, extra;
+
+  if (baud == 0U) {
+    return false;
+  }
+
+  ticks = st_freq / baud;
+  extra = (((48U * (st_freq % baud)) + baud - 1U) / baud) + 1U;
+  if (ticks > ((max_interval - extra) / 48U)) {
+    return false;
+  }
+
+  *ticksp = (48U * ticks) + extra;
+  return true;
 }
 
 #endif /* UM32_UART_H */

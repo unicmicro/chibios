@@ -16,10 +16,11 @@
 
 /**
  * @file    UARTv1/hal_sio_lld.h
- * @brief   UM324xF UART1..6 and USART7..8 SIO low level driver header.
+ * @brief   UM324xF XHAL UART1..6, USART7..8 and LPUART1 SIO low level header.
  * @note    Covers UART1..UART6 (DesignWare 16550 16-byte FIFOs with 1/64
- *          fractional divisor) and USART7..USART8 (universal transceiver
- *          with 1/8 fractional divisor, hardware TXEMPTY and RTOR timeout).
+ *          fractional divisor), USART7..USART8 (universal transceiver with
+ *          1/8 fractional divisor, hardware TXEMPTY and RTOR timeout), and
+ *          LPUART1 (32 kHz backup-domain low-power transceiver, 300..9600).
  *
  * @addtogroup SIO
  * @{
@@ -29,10 +30,6 @@
 #define HAL_SIO_LLD_H
 
 #if (HAL_USE_SIO == TRUE) || defined(__DOXYGEN__)
-
-/*===========================================================================*/
-/* Driver constants.                                                         */
-/*===========================================================================*/
 
 #include "um32_uart.h"
 
@@ -101,6 +98,13 @@
 #endif
 
 /**
+ * @brief   SIO driver 9 (LPUART1) enable switch.
+ */
+#if !defined(UM32_SIO_USE_LPUART1) || defined(__DOXYGEN__)
+#define UM32_SIO_USE_LPUART1                FALSE
+#endif
+
+/**
  * @brief   UART1 interrupt priority level setting.
  */
 #if !defined(UM32_SIO_UART1_IRQ_PRIORITY) || defined(__DOXYGEN__)
@@ -155,6 +159,13 @@
 #if !defined(UM32_SIO_USART8_IRQ_PRIORITY) || defined(__DOXYGEN__)
 #define UM32_SIO_USART8_IRQ_PRIORITY        12
 #endif
+
+/**
+ * @brief   LPUART1 interrupt priority level setting.
+ */
+#if !defined(UM32_SIO_LPUART1_IRQ_PRIORITY) || defined(__DOXYGEN__)
+#define UM32_SIO_LPUART1_IRQ_PRIORITY       12
+#endif
 /** @} */
 
 /*===========================================================================*/
@@ -171,12 +182,14 @@
 #define UM32_SIO_HAS_USART                  (UM32_SIO_USE_USART7 ||         \
                                              UM32_SIO_USE_USART8)
 
-#if !UM32_SIO_HAS_UART && !UM32_SIO_HAS_USART
-#error "SIO driver activated but no UART/USART peripheral assigned"
+#define UM32_SIO_HAS_LPUART                 (UM32_SIO_USE_LPUART1)
+
+#if !UM32_SIO_HAS_UART && !UM32_SIO_HAS_USART && !UM32_SIO_HAS_LPUART
+#error "SIO driver activated but no UART/USART/LPUART peripheral assigned"
 #endif
 
-#if UM32_SIO_HAS_UART && !defined(__CHIBIOS_RT__)
-#error "the UM324xF UART1..6 SIO driver requires ChibiOS/RT virtual timers"
+#if (UM32_SIO_HAS_UART || UM32_SIO_HAS_LPUART) && !defined(__CHIBIOS_RT__)
+#error "the UM324xF UART1..6/LPUART1 SIO driver requires ChibiOS/RT virtual timers"
 #endif
 
 #if UM32_SIO_USE_UART1
@@ -259,6 +272,16 @@
 #define UM32_USART8_IS_USED
 #endif
 
+#if UM32_SIO_USE_LPUART1
+#if !UM32_HAS_LPUART || defined(UM32_LPUART1_IS_USED)
+#error "LPUART1 unavailable"
+#endif
+#if !CH_IRQ_IS_VALID_KERNEL_PRIORITY(UM32_SIO_LPUART1_IRQ_PRIORITY)
+#error "invalid IRQ priority assigned to LPUART1"
+#endif
+#define UM32_LPUART1_IS_USED
+#endif
+
 /**
  * @brief   Default SIO configuration, SIO_DEFAULT_BITRATE-8-N-1.
  */
@@ -266,18 +289,11 @@
   { .baud = SIO_DEFAULT_BITRATE, .lcr = UM32_UART_LCR_8N1, .mcr = 0U }
 
 /*===========================================================================*/
-/* Driver data structures and types.                                         */
-/*===========================================================================*/
-
-/*===========================================================================*/
 /* Driver macros.                                                            */
 /*===========================================================================*/
 
 /**
  * @brief   Low level fields of the SIO configuration structure.
- * @note    @p lcr bits 5:0 select data width, stop bits and parity;
- *          @p mcr selects optional auto-flow control (@p UART_MCR_AFCE |
- *          @p UART_MCR_RTS).
  */
 #define sio_lld_config_fields                                               \
   uint32_t                  baud;                                           \
@@ -290,6 +306,7 @@
 #define sio_lld_driver_fields                                               \
   UART_TypeDef              *uart;                                          \
   USART_TypeDef             *usart;                                         \
+  LPUART_TypeDef            *lpuart;                                        \
   volatile uint32_t         *ckenr;                                         \
   volatile uint32_t         *rstr;                                          \
   uint32_t                  ckmask;                                         \
@@ -302,6 +319,7 @@
   virtual_timer_t           txvt;                                           \
   virtual_timer_t           rxvt;                                           \
   sysinterval_t             idle_delay;                                     \
+  uint8_t                   rxmask;                                         \
   uint8_t                   rxcount;                                        \
   bool                      rx_seen;                                        \
   bool                      rx_burst;                                       \
@@ -309,7 +327,7 @@
   bool                      tx_pending
 
 /**
- * @brief   Determines the state of the RX FIFO using non-destructive USR.
+ * @brief   Determines the state of the RX FIFO / holding register.
  *
  * @param[in] siop      pointer to the @p SIODriver object
  * @return              The RX FIFO state.
@@ -318,18 +336,15 @@
  *
  * @notapi
  */
-#if UM32_SIO_HAS_USART || defined(__DOXYGEN__)
 #define sio_lld_is_rx_empty(siop)                                           \
-  (((siop)->usart != NULL) ?                                                \
-   (((siop)->usart->CSR & USART_CSR_RXRDY) == 0U) :                         \
-   (((siop)->uart->USR & UART_USR_RFNE) == 0U))
-#else
-#define sio_lld_is_rx_empty(siop)                                           \
-  (((siop)->uart->USR & UART_USR_RFNE) == 0U)
-#endif
+  (((siop)->lpuart != NULL) ?                                               \
+   (((siop)->lpuart->STA & LPUART_STA_RXF) == 0U) :                         \
+   (((siop)->usart != NULL) ?                                               \
+    (((siop)->usart->CSR & USART_CSR_RXRDY) == 0U) :                        \
+    (((siop)->uart->USR & UART_USR_RFNE) == 0U)))
 
 /**
- * @brief   Determines the state of the TX FIFO using non-destructive USR.
+ * @brief   Determines the state of the TX FIFO / holding register.
  *
  * @param[in] siop      pointer to the @p SIODriver object
  * @return              The TX FIFO state.
@@ -338,15 +353,12 @@
  *
  * @notapi
  */
-#if UM32_SIO_HAS_USART || defined(__DOXYGEN__)
 #define sio_lld_is_tx_full(siop)                                            \
-  (((siop)->usart != NULL) ?                                                \
-   (((siop)->usart->CSR & USART_CSR_TXRDY) == 0U) :                         \
-   (((siop)->uart->USR & UART_USR_TFNF) == 0U))
-#else
-#define sio_lld_is_tx_full(siop)                                            \
-  (((siop)->uart->USR & UART_USR_TFNF) == 0U)
-#endif
+  (((siop)->lpuart != NULL) ?                                               \
+   (((siop)->lpuart->STA & LPUART_STA_TXE) == 0U) :                         \
+   (((siop)->usart != NULL) ?                                               \
+    (((siop)->usart->CSR & USART_CSR_TXRDY) == 0U) :                        \
+    (((siop)->uart->USR & UART_USR_TFNF) == 0U)))
 
 /*===========================================================================*/
 /* External declarations.                                                    */
@@ -382,6 +394,10 @@ extern SIODriver SIOD7;
 
 #if UM32_SIO_USE_USART8 && !defined(__DOXYGEN__)
 extern SIODriver SIOD8;
+#endif
+
+#if UM32_SIO_USE_LPUART1 && !defined(__DOXYGEN__)
+extern SIODriver SIOD9;
 #endif
 
 #ifdef __cplusplus
