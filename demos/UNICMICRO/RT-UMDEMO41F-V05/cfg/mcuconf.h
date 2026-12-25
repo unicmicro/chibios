@@ -230,4 +230,11 @@
  */
 #define UM32_WDG_USE_IWDT                   FALSE
 
+/*
+ * WSPI driver system settings.
+ */
+#define UM32_WSPI_USE_QSPI1                 FALSE
+#define UM32_WSPI_QSPI1_PRESCALER_VALUE     8
+#define UM32_WSPI_QSPI1_IRQ_PRIORITY        10
+
 #endif /* MCUCONF_H */

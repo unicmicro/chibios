@@ -123,6 +123,15 @@
 /** @} */
 
 /**
+ * @name    AHB peripherals (QSPI)
+ * @{
+ */
+#define rcmEnableQSPI()             rcmEnablePeripheral(&RCM->AHBCKENR, RCM_AHBCKENR_QSPIEN)
+#define rcmDisableQSPI()            rcmDisablePeripheral(&RCM->AHBCKENR, RCM_AHBCKENR_QSPIEN)
+#define rcmResetQSPI()              rcmResetPeripheral(&RCM->AHBRSTR, RCM_AHBRSTR_QSPIRST)
+/** @} */
+
+/**
  * @name    TIM peripherals
  * @{
  */
