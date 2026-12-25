@@ -55,6 +55,53 @@
 /** @} */
 
 /**
+ * @name    PMU configuration write-protection keys and peripheral helpers
+ * @{
+ */
+#define UM32_PMU_UNLOCK_KEY         0x0000ABCDU
+#define UM32_PMU_LOCK_KEY           0x0000459EU
+
+#define pmuEnablePeripheral(mask)                                           \
+  do {                                                                      \
+    bool was_unlocked = ((PMU->CPR & PMU_CPR_CONFIGEN) != 0U);              \
+    PMU->CPR = UM32_PMU_UNLOCK_KEY;                                         \
+    PMU->FCCR |= (mask);                                                    \
+    (void)PMU->FCCR;                                                        \
+    if (!was_unlocked) {                                                    \
+      PMU->CPR = UM32_PMU_LOCK_KEY;                                         \
+    }                                                                       \
+  } while (false)
+
+#define pmuDisablePeripheral(mask)                                          \
+  do {                                                                      \
+    bool was_unlocked = ((PMU->CPR & PMU_CPR_CONFIGEN) != 0U);              \
+    PMU->CPR = UM32_PMU_UNLOCK_KEY;                                         \
+    PMU->FCCR &= ~(mask);                                                   \
+    (void)PMU->FCCR;                                                        \
+    if (!was_unlocked) {                                                    \
+      PMU->CPR = UM32_PMU_LOCK_KEY;                                         \
+    }                                                                       \
+  } while (false)
+
+#define pmuResetPeripheral(mask)                                            \
+  do {                                                                      \
+    bool was_unlocked = ((PMU->CPR & PMU_CPR_CONFIGEN) != 0U);              \
+    PMU->CPR = UM32_PMU_UNLOCK_KEY;                                         \
+    PMU->FRCR |= (mask);                                                    \
+    (void)PMU->FRCR;                                                        \
+    PMU->FRCR &= ~(mask);                                                   \
+    (void)PMU->FRCR;                                                        \
+    if (!was_unlocked) {                                                    \
+      PMU->CPR = UM32_PMU_LOCK_KEY;                                         \
+    }                                                                       \
+  } while (false)
+
+#define pmuEnableIWDT()             pmuEnablePeripheral(PMU_FCCR_IWDTEN)
+#define pmuDisableIWDT()            pmuDisablePeripheral(PMU_FCCR_IWDTEN)
+#define pmuResetIWDT()              pmuResetPeripheral(PMU_FRCR_IWDTRST)
+/** @} */
+
+/**
  * @name    AHB0 peripherals (USB, DMA1, DMA2, SDIO, EMAC)
  * @{
  */

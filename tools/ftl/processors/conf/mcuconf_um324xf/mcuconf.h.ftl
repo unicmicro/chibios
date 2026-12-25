@@ -203,4 +203,9 @@
 #define UM32_USB_USB1_IRQ_PRIORITY          ${doc.UM32_USB_USB1_IRQ_PRIORITY!"14"}
 #define UM32_USB_HOST_WAKEUP_DURATION       ${doc.UM32_USB_HOST_WAKEUP_DURATION!"2"}
 
+/*
+ * WDG driver system settings.
+ */
+#define UM32_WDG_USE_IWDT                   ${doc.UM32_WDG_USE_IWDT!"FALSE"}
+
 #endif /* MCUCONF_H */
