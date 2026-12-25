@@ -173,6 +173,17 @@
 #define UM32_ICU_USE_TIM14                  ${doc.UM32_ICU_USE_TIM14!"FALSE"}
 
 /*
+ * MAC driver system settings.
+ */
+#define UM32_MAC_TRANSMIT_BUFFERS           ${doc.UM32_MAC_TRANSMIT_BUFFERS!"2"}
+#define UM32_MAC_RECEIVE_BUFFERS            ${doc.UM32_MAC_RECEIVE_BUFFERS!"4"}
+#define UM32_MAC_BUFFERS_SIZE               ${doc.UM32_MAC_BUFFERS_SIZE!"1536"}
+#define UM32_MAC_PHY_TIMEOUT                ${doc.UM32_MAC_PHY_TIMEOUT!"100"}
+#define UM32_MAC_ETH1_CHANGE_PHY_STATE      ${doc.UM32_MAC_ETH1_CHANGE_PHY_STATE!"TRUE"}
+#define UM32_MAC_ETH1_IRQ_PRIORITY          ${doc.UM32_MAC_ETH1_IRQ_PRIORITY!"13"}
+#define UM32_MAC_IP_CHECKSUM_OFFLOAD        ${doc.UM32_MAC_IP_CHECKSUM_OFFLOAD!"0"}
+
+/*
  * PWM driver system settings.
  */
 #define UM32_PWM_USE_TIM1                   ${doc.UM32_PWM_USE_TIM1!"FALSE"}

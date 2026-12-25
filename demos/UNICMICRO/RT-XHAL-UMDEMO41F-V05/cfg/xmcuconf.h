@@ -107,6 +107,17 @@
 #define UM32_FLASH_WAIT_TIME_MS             10
 
 /*
+ * ETH driver system settings.
+ */
+#define UM32_ETH_TRANSMIT_BUFFERS           4
+#define UM32_ETH_RECEIVE_BUFFERS            4
+#define UM32_ETH_BUFFERS_SIZE               1536
+#define UM32_ETH_PHY_TIMEOUT                100
+#define UM32_ETH_ETH1_CHANGE_PHY_STATE      TRUE
+#define UM32_ETH_ETH1_IRQ_PRIORITY          13
+#define UM32_ETH_IP_CHECKSUM_OFFLOAD        0
+
+/*
  * GPT driver system settings.
  */
 #define UM32_GPT_USE_TIM1                   FALSE

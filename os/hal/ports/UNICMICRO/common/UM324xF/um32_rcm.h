@@ -321,6 +321,10 @@
 #define rcmEnableSHA()              rcmEnablePeripheral(&RCM->AHB1CKENR, RCM_AHB1CKENR_SHAEN)
 #define rcmDisableSHA()             rcmDisablePeripheral(&RCM->AHB1CKENR, RCM_AHB1CKENR_SHAEN)
 #define rcmResetSHA()               rcmResetPeripheral(&RCM->AHB1RSTR, RCM_AHB1RSTR_SHARST)
+
+#define rcmEnableEMAC()             rcmEnablePeripheral(&RCM->AHB0CKENR, RCM_AHB0CKENR_EMACEN)
+#define rcmDisableEMAC()            rcmDisablePeripheral(&RCM->AHB0CKENR, RCM_AHB0CKENR_EMACEN)
+#define rcmResetEMAC()              rcmResetPeripheral(&RCM->AHB0RSTR, RCM_AHB0RSTR_EMACRST)
 /** @} */
 
 #endif /* UM32_RCM_H */

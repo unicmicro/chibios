@@ -34,6 +34,7 @@ include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/CRYPv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/DACv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/DMAv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/EFLv1/driver.mk
+include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/ETHv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/SYSTICKv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/GPIOv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/I2Cv1/driver.mk
