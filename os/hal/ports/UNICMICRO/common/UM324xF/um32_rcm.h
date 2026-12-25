@@ -313,6 +313,14 @@
 #define rcmEnableWWDT()             rcmEnablePeripheral(&RCM->APB0CKENR, RCM_APB0CKENR_WWDTEN)
 #define rcmDisableWWDT()            rcmDisablePeripheral(&RCM->APB0CKENR, RCM_APB0CKENR_WWDTEN)
 #define rcmResetWWDT()              rcmResetPeripheral(&RCM->APB0RSTR, RCM_APB0RSTR_WWDTRST)
+
+#define rcmEnableAES()              rcmEnablePeripheral(&RCM->AHB1CKENR, RCM_AHB1CKENR_AESEN)
+#define rcmDisableAES()             rcmDisablePeripheral(&RCM->AHB1CKENR, RCM_AHB1CKENR_AESEN)
+#define rcmResetAES()               rcmResetPeripheral(&RCM->AHB1RSTR, RCM_AHB1RSTR_AESRST)
+
+#define rcmEnableSHA()              rcmEnablePeripheral(&RCM->AHB1CKENR, RCM_AHB1CKENR_SHAEN)
+#define rcmDisableSHA()             rcmDisablePeripheral(&RCM->AHB1CKENR, RCM_AHB1CKENR_SHAEN)
+#define rcmResetSHA()               rcmResetPeripheral(&RCM->AHB1RSTR, RCM_AHB1RSTR_SHARST)
 /** @} */
 
 #endif /* UM32_RCM_H */

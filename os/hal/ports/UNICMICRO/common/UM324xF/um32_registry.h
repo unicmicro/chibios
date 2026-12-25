@@ -176,6 +176,8 @@
 #define UM32_HAS_USB                        TRUE
 #define UM32_HAS_SDIO                       TRUE
 #define UM32_HAS_ETH                        TRUE
+#define UM32_HAS_AES                        TRUE
+#define UM32_HAS_SHA                        TRUE
 #define UM32_HAS_RNG                        TRUE
 #define UM32_HAS_IWDT                       TRUE
 #define UM32_HAS_WWDT                       TRUE

@@ -95,6 +95,12 @@
 #define UM32_CAN_CAN2_IRQ_PRIORITY          ${doc.UM32_CAN_CAN2_IRQ_PRIORITY!"11"}
 
 /*
+ * CRY driver system settings.
+ */
+#define UM32_CRY_USE_AES1                   ${doc.UM32_CRY_USE_AES1!"FALSE"}
+#define UM32_CRY_USE_SHA1                   ${doc.UM32_CRY_USE_SHA1!"FALSE"}
+
+/*
  * DAC driver system settings.
  */
 #define UM32_DAC_DUAL_MODE                  ${doc.UM32_DAC_DUAL_MODE!"FALSE"}

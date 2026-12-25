@@ -234,6 +234,8 @@
 #define UM32_DMA2_REQ_USART8_TX             11U
 #define UM32_DMA2_REQ_QSPI_TX               5U
 #define UM32_DMA2_REQ_QSPI_RX               6U
+#define UM32_DMA2_REQ_AES_OUT               5U
+#define UM32_DMA2_REQ_SHA_IN                7U
 /** @} */
 
 /*===========================================================================*/

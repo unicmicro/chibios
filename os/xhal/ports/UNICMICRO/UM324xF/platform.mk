@@ -30,6 +30,7 @@ endif
 # Drivers compatible with the platform.
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/ADCv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/CANv1/driver.mk
+include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/CRYPv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/DACv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/DMAv1/driver.mk
 include $(CHIBIOS)/os/xhal/ports/UNICMICRO/LLD/EFLv1/driver.mk
